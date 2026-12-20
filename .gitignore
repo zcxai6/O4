@@ -745,3 +745,11 @@ $RECYCLE.BIN/
 .idea
 
 PR_DESCRIPTION.md
+
+# O4：开发过程产物与 IDE 配置不进源码仓库（本地保留）
+MEMORY.md
+Icon.svg
+.idea/
+.run/
+docs/O4_*
+docs/pcl_neo_contribution_guide.md

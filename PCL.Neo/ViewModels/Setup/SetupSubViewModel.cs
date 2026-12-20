@@ -180,6 +180,8 @@ public partial class SetupSubViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsLicense));
             OnPropertyChanged(nameof(IsLog));
             OnPropertyChanged(nameof(IsAccount));
+            OnPropertyChanged(nameof(IsUpdate));
+            OnPropertyChanged(nameof(IsFeedback));
             OnPropertyChanged(nameof(IsInfo));
             OnPropertyChanged(nameof(ServiceStatusText));
             OnPropertyChanged(nameof(BackgroundDownloadStatus));
@@ -334,7 +336,56 @@ public partial class SetupSubViewModel : ViewModelBase
     public bool IsDownloadSettings => Panel == 13;
     public bool IsLicense => Panel == 14;
     public bool IsLog => Panel == 5;
-    public bool IsInfo => !IsLaunch && !IsJava && !IsUi && !IsBackground && !IsDownloadSettings && !IsLicense && !IsLog && !IsAccount;
+    public bool IsUpdate => Panel == 8;
+    public bool IsFeedback => Panel == 6;
+    public bool IsInfo => !IsLaunch && !IsJava && !IsUi && !IsBackground && !IsDownloadSettings && !IsLicense && !IsLog && !IsAccount && !IsUpdate && !IsFeedback;
+
+    // ---------------- 检查更新 ----------------
+    [ObservableProperty] private string _updateStatus = $"当前版本 {UpdateCheckService.CurrentVersion}，点「检查更新」查看是否有新版本。";
+
+    [RelayCommand]
+    private async Task CheckUpdateAsync()
+    {
+        UpdateStatus = "正在检查更新…";
+        var result = await UpdateCheckService.CheckAsync();
+        UpdateStatus = result.Message;
+        _log.Info($"检查更新：{result.Message}");
+    }
+
+    [RelayCommand]
+    private void OpenUpdateRelease()
+    {
+        if (!UpdateCheckService.OpenUrl(UpdateCheckService.ReleasePageUrl))
+            UpdateStatus = "打开发布页失败，请检查网络或默认浏览器设置。";
+    }
+
+    // ---------------- 反馈 ----------------
+    [ObservableProperty] private string _feedbackStatus = "选择一种反馈方式，环境信息会一并带上，方便定位问题。";
+
+    [RelayCommand]
+    private void OpenFeedbackIssue()
+    {
+        FeedbackStatus = FeedbackService.OpenIssuePage()
+            ? "已在浏览器打开新建 Issue 页面（已预填环境信息）。"
+            : "打开反馈页失败，请检查网络或默认浏览器设置。";
+    }
+
+    [RelayCommand]
+    private async Task CopyFeedbackInfoAsync()
+    {
+        var text = FeedbackService.EnvironmentInfo() + "\n最近日志：\n" + FeedbackService.RecentLogText();
+        FeedbackStatus = await FeedbackService.CopyToClipboardAsync(text)
+            ? "环境信息与最近日志已复制到剪贴板。"
+            : "复制失败，可改用「打开日志文件」手动复制。";
+    }
+
+    [RelayCommand]
+    private void OpenFeedbackLog()
+    {
+        FeedbackStatus = FeedbackService.OpenLogFile()
+            ? "已打开日志文件。"
+            : "日志文件尚未生成或无法打开。";
+    }
 
     // ---------------- 开源协议：内嵌原文，单文件发布后依然可见 ----------------
 
@@ -494,7 +545,7 @@ public partial class SetupSubViewModel : ViewModelBase
     {
         0 => "启动选项",
         9 => "Java 与内存",
-        21 => "微软账号",
+        21 => "账号",
         1 => "界面",
         11 => "语言",
         12 => "后台设置",
@@ -513,8 +564,6 @@ public partial class SetupSubViewModel : ViewModelBase
     {
         11 => "界面语言由系统语言自动决定，暂只提供简体中文。",
         4 => _aboutText,
-        8 => UpdateText,
-        6 => "反馈渠道尚未接入。\n可在源码仓库提交 Issue，或在「运行日志」里导出日志一并附上。",
         _ => "该设置项尚未接入。"
     };
 
@@ -566,12 +615,6 @@ public partial class SetupSubViewModel : ViewModelBase
     private static string RuntimeInfo =>
         $"{System.Runtime.InteropServices.RuntimeInformation.OSDescription.Trim()} " +
         $"{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}";
-
-    /// <summary>检查更新：本地构建没有发布通道，如实说明。</summary>
-    private string UpdateText =>
-        "当前为本地源码构建，没有接入发布通道，无法比对线上版本。\n" +
-        $"构建时间：{File.GetLastWriteTime(Environment.ProcessPath ?? AppContext.BaseDirectory):yyyy-MM-dd HH:mm}\n" +
-        $"运行环境：{RuntimeInfo}";
 
     partial void OnPanelChanged(int value)
     {

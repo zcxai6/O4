@@ -38,7 +38,15 @@ public partial class MainWindow : Window
     /// PCL 本身的切换就是短促淡入，纯 CrossFade 既贴合原版又不会错位。
     /// </para>
     /// </summary>
-    private static readonly IPageTransition PageTransition = new CrossFade(NavAnimationDuration);
+    /// <summary>
+    /// 页面切换：纯淡入淡出（避免双容器 PageSlide 撕裂），曲线复刻 PCL-CE 的 FluentEaseOut，
+    /// 淡入淡出都用幂次缓出，观感与 PCL 的短促切换一致。
+    /// </summary>
+    private static readonly IPageTransition PageTransition = new CrossFade(NavAnimationDuration)
+    {
+        FadeInEasing = new FluentEaseOut(EasePower.Middle),
+        FadeOutEasing = new FluentEaseOut(EasePower.Weak)
+    };
 
 
 
@@ -422,19 +430,22 @@ public partial class MainWindow : Window
         LeftNavigationControl.IsTransitionReversed = !forward;
         RightNavigationControl.IsTransitionReversed = !forward;
 
-        // 左栏宽度按页面自适应：Home 页 300，其余 180。
+        // 左栏宽度按页面自适应（具体宽度由页面服务 PageService 统一给出）。
         // DoubleTransition 让宽度弹性过渡（不瞬间跳变），无需锁死 300 留白。
-        // 关动画时直接设值、不过渡。
-        LeftColumnHost.Width = e.NewMainViewModel is ViewModels.Home.HomeViewModel ? 300 : 180;
+        LeftColumnHost.Width = PageService.LeftWidthFor(e.NewMainViewModel);
 
-        // 果冻交错入场：等新页面视觉树挂好、宽度过渡开始后再播，延后一帧拿新的 ContentPresenter。
+        // 果冻交错入场：等新页面视觉树挂好、布局稳定后再播（Loaded 而非 Render，
+        // 避免在左栏宽度过渡的中间帧取到还在变化的右栏几何）。
+        // 右栏只播 Opacity：左栏宽度 0.42s 果冻过渡期间右栏宽度持续变化，
+        // 此时叠 Offset 动画会偶发出现「下载页整体左移一点被遮挡」，
+        // 这是时序竞态（有时出现有时不出现）的根因。
         if (IsAnimationEnabled)
         {
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 JellyEntrance.Play(LeftNavigationControl);
-                JellyEntrance.Play(RightNavigationControl);
-            }, Avalonia.Threading.DispatcherPriority.Render);
+                JellyEntrance.Play(RightNavigationControl, allowOffset: false);
+            }, Avalonia.Threading.DispatcherPriority.Loaded);
         }
     }
 

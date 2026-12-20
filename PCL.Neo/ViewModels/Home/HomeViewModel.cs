@@ -489,7 +489,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// 切换账号：跳到「设置 → 启动选项」（Id 0，玩家名卡片就在这一页），
+    /// 切换账号：跳到「设置 → 账号」（Id 21，离线玩家名与微软登录都在这一页），
     /// 再发一条定位消息让输入框直接获得焦点，省掉用户自己找。
     /// 导航是异步的，聚焦请求排到 UI 队列的 Loaded 之后，确保设置页已经挂上视觉树。
     /// </summary>
@@ -497,7 +497,7 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
     private async Task SwitchAccount()
     {
         await _navigationService.GoToAsync<SetupViewModel>();
-        Ioc.Default.GetRequiredService<SetupSession>().Category = 0;
+        Ioc.Default.GetRequiredService<SetupSession>().Category = 21;
         Dispatcher.UIThread.Post(
             () => WeakReferenceMessenger.Default.Send(new FocusPlayerNameMessage()),
             DispatcherPriority.Loaded);

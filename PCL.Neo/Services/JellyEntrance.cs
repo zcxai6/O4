@@ -19,11 +19,18 @@ namespace PCL.Neo.Services;
 /// </summary>
 public static class JellyEntrance
 {
-    private const int StaggerMs = 45;   // 每个元素之间的间隔
-    private const int DurationMs = 420; // 单个元素的弹入时长
+    // 时长/交错对齐 PCL-CE 的量级（AnimationService 的短促动画、按钮类 90~300ms）：
+    // 交错 40ms、单体 360ms；过冲强度用 Weak（PCL-CE 的 BackEaseWithPowerOut 默认 Middle，
+    // 这里收敛一档避免过弹，配合 FluentEaseOut 的页面淡入更连贯）。
+    private const int StaggerMs = 40;
+    private const int DurationMs = 360;
 
-    /// <summary>对 host 当前呈现页面的顶层子元素做交错弹入。</summary>
-    public static void Play(TransitioningContentControl host)
+    /// <summary>
+    /// 对 host 当前呈现页面的顶层子元素做交错弹入。
+    /// allowOffset=false 时只播 Opacity（用于右栏：左栏宽度过渡期间右栏宽度在变，
+    /// 叠 Offset 动画会偶发出现「整页左移被遮挡」的观感）。
+    /// </summary>
+    public static void Play(TransitioningContentControl host, bool allowOffset = true)
     {
         // ContentControl.Presenter 是模板里的主 presenter，它的 Child 即当前 Content
         // 经 DataTemplate 生成的 View。不要用 GetVisualDescendants().OfType<ContentPresenter>()
@@ -47,16 +54,16 @@ public static class JellyEntrance
         if (cards.Count == 0) cards.Add(root);
         if (cards.Count > 8) cards = cards.Take(8).ToList(); // 别弹太多，果冻感会变杂乱
 
-        for (var i = 0; i < cards.Count; i++) Animate(cards[i], i);
+        for (var i = 0; i < cards.Count; i++) Animate(cards[i], i, allowOffset);
     }
 
-    private static void Animate(Control card, int index)
+    private static void Animate(Control card, int index, bool allowOffset)
     {
         var visual = ElementComposition.GetElementVisual(card);
         if (visual is null) return;
 
         var compositor = visual.Compositor;
-        var easing = new MyBackEaseOut(EasePower.Middle);
+        var easing = new MyBackEaseOut(EasePower.Weak);
         var delay = TimeSpan.FromMilliseconds(index * StaggerMs);
 
         var opacity = compositor.CreateScalarKeyFrameAnimation();
@@ -71,7 +78,7 @@ public static class JellyEntrance
         offset.Duration = TimeSpan.FromMilliseconds(DurationMs);
         offset.DelayTime = delay;
         offset.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
-        offset.InsertKeyFrame(0f, new Vector3(0f, 14f, 0f), easing);
+        offset.InsertKeyFrame(0f, new Vector3(0f, 10f, 0f), easing);
         offset.InsertKeyFrame(1f, new Vector3(0f, 0f, 0f), easing);
         offset.Target = "Offset";
 
@@ -84,7 +91,7 @@ public static class JellyEntrance
 
         var group = compositor.CreateAnimationGroup();
         group.Add(opacity);
-        group.Add(offset);
+        if (allowOffset) group.Add(offset);
         visual.StartAnimationGroup(group);
     }
 }

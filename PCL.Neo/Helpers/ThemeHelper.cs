@@ -122,6 +122,9 @@ public class ThemeHelper
             res["ColorBrush8"] = new SolidColorBrush(Color8);
             res["ColorBrushBg0"] = new SolidColorBrush(ColorBg0);
             res["ColorBrushBg1"] = new SolidColorBrush(ColorBg1);
+            // 选中态的淡蓝晕染：主题色低透明度，跟着 ThemeHue 走
+            res["ColorBrush3Glow"] = new SolidColorBrush((Color)new MyColor(64, Color3));
+            res["ColorBrush3GlowStrong"] = new SolidColorBrush((Color)new MyColor(112, Color3));
 
             res["ColorObject1"] = (Color)Color1;
             res["ColorObject2"] = (Color)Color2;
@@ -179,6 +182,9 @@ public class ThemeHelper
         _mainWindow.NavBackgroundBorder.Background = new SolidColorBrush(accent);
         res["ColorBrush3"] = new SolidColorBrush(accent);
         res["ColorObject3"] = accent;
+        // 自定义强调色时，选中晕染也跟着换成同一个色的低透明度版本
+        res["ColorBrush3Glow"] = new SolidColorBrush(Color.FromArgb(64, accent.R, accent.G, accent.B));
+        res["ColorBrush3GlowStrong"] = new SolidColorBrush(Color.FromArgb(112, accent.R, accent.G, accent.B));
 
         // 背景：填了 HEX 就用纯色，留空保留上面的渐变
         var bg = ParseHex(_settings.BackgroundColorHex);

@@ -17,7 +17,10 @@
             <Setter Property="Background" Value="{DynamicResource ColorBrushBg1}" />
         </Style>
         <Style Selector="Border.nav-item.selected">
-            <Setter Property="Background" Value="{DynamicResource ColorBrushBg1}" />
+            <Setter Property="Background" Value="{DynamicResource ColorBrush3Glow}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ColorBrush3GlowStrong}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
         </Style>
         <Style Selector="Border.nav-item TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />

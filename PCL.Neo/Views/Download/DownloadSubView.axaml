@@ -21,7 +21,7 @@
             <Setter Property="MinHeight" Value="34" />
         </Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ColorBrush6}" />
+            <Setter Property="Background" Value="{DynamicResource ColorBrush3Glow}" />
         </Style>
         <Style Selector="ListBoxItem:selected TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource ColorBrush3}" />

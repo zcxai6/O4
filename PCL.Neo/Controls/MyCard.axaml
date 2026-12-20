@@ -20,12 +20,12 @@
             <ControlTemplate>
                 <Grid>
                     <Border
-                        Background="{DynamicResource ColorBrush1}"
+                        Background="{DynamicResource ColorBrush3}"
                         CornerRadius="6"
-                        Effect="blur(3)"
-                        Margin="-1,-1,-1,-2"
+                        Effect="blur(6)"
+                        Margin="-2,-2,-2,-3"
                         Name="BorderShadow"
-                        Opacity="0.1">
+                        Opacity="0.06">
                         <Border.Transitions>
                             <Transitions>
                                 <BrushTransition Duration="0:0:0.24" Property="Background" />
@@ -96,8 +96,8 @@
 
         <Style Selector="^:pointerover">
             <Style Selector="^ /template/ Border#BorderShadow">
-                <Setter Property="Background" Value="{DynamicResource ColorBrush2}" />
-                <Setter Property="Opacity" Value="0.3" />
+                <Setter Property="Background" Value="{DynamicResource ColorBrush3}" />
+                <Setter Property="Opacity" Value="0.28" />
             </Style>
             <Style Selector="^ /template/ TextBlock#MainTextBlock">
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush2}" />

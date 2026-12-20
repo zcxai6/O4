@@ -4,7 +4,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:local="using:PCL.Neo"
     xmlns:utils="using:PCL.Neo.Utils"
-    xmlns:converters="using:PCL.Neo.Converters"
     xmlns:easings="using:PCL.Neo.Animations.Easings"
     xmlns:suki="clr-namespace:SukiUI;assembly=SukiUI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -15,7 +14,6 @@
     <Application.Resources>
         <ResourceDictionary>
             <utils:BoolToOnlineStatusConverter x:Key="BoolToOnlineStatusConverter" />
-            <converters:BoolToOpacityConverter x:Key="BoolToOpacityConverter" />
             <!-- 左栏宽度过渡用的果冻回弹曲线（带轻微过冲），与切页弹入观感一致 -->
             <easings:MyBackEaseOut x:Key="JellyEase" />
 

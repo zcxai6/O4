@@ -1,3 +1,4 @@
+using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PCL.Neo.Controls;
@@ -37,6 +38,29 @@ public partial class OnlineSubViewModel : ViewModelBase
     public string ConnectionText => TaowaIsPaused
         ? "已暂停 · 点「继续」恢复"
         : TaowaIsConnected ? "已连接 · 朋友可以直接进你的世界" : "未连接";
+
+    /// <summary>陶瓦内核（EasyTier）官方下载页。</summary>
+    public const string CoreDownloadUrl = "https://github.com/EasyTier/EasyTier/releases";
+
+    [ObservableProperty] private string _coreHint = "";
+
+    /// <summary>打开内核下载页，并说明下载后放哪。</summary>
+    [RelayCommand]
+    private void DownloadCore()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(CoreDownloadUrl)
+            {
+                UseShellExecute = true
+            });
+            CoreHint = "已打开发布页。下载对应平台的 easytier-core 后，放到应用包 Contents/Resources/taowa/taowa（或 PATH 里），重启启动器即可。";
+        }
+        catch (Exception ex)
+        {
+            CoreHint = "打开下载页失败：" + ex.Message;
+        }
+    }
 
     partial void OnTaowaStateChanged(TaowaState value)
     {

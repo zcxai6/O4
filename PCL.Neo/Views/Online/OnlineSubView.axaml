@@ -67,6 +67,27 @@
                 TextError="{Binding IncompleteText}"
                 TextLoading="{Binding IncompleteText}" />
 
+            <!-- 内核缺失时给一个自助下载入口，而不是只让用户干瞪着占位动画 -->
+            <StackPanel
+                Margin="0,4,0,8"
+                IsVisible="{Binding TaowaIsNotConfigured}"
+                Spacing="8">
+                <controls:MyButton
+                    Width="180"
+                    Height="32"
+                    ColorType="Highlight"
+                    HorizontalAlignment="Center"
+                    Command="{Binding DownloadCoreCommand}"
+                    Text="下载联机内核" />
+                <TextBlock
+                    FontSize="{DynamicResource FontSize11}"
+                    Foreground="{DynamicResource ColorBrushGray3}"
+                    HorizontalAlignment="Center"
+                    Text="{Binding CoreHint}"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
             <!-- 当前房间 -->
             <controls:MyCard Title="当前房间">
                 <Grid Margin="20,46,20,12" RowDefinitions="Auto,Auto,*,Auto">

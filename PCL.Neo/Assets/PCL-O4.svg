@@ -1,35 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="_图层_1" data-name="图层_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 500 500">
-  <!-- Generator: Adobe Illustrator 29.0.1, SVG Export Plug-In . SVG Version: 2.1.0 Build 192)  -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 1024 1024">
+  <title>PCL O4</title>
   <defs>
-    <style>
-      .st0 {
-        font-size: 184px;
-      }
-
-      .st0, .st1, .st2 {
-        fill: #231815;
-        font-family: DFWaWaSC-W5-GBpc-EUC-H, 'Wawati SC';
-      }
-
-      .st1 {
-        font-size: 126px;
-      }
-
-      .st3 {
-        fill: #647abb;
-        opacity: .86;
-        stroke: #231815;
-        stroke-miterlimit: 10;
-      }
-
-      .st2 {
-        font-size: 1px;
-      }
-    </style>
+    <linearGradient id="o4Blue" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#1370F3" />
+      <stop offset="1" stop-color="#4890F5" />
+    </linearGradient>
   </defs>
-  <path class="st3" d="M410.2,110.88c90.9,149.81,90.82,152.97-2.72,301.04-24.22,38.34-66.56,61.43-111.91,61.02-31.28-.28-67.73-.61-99.01-.89-45.36-.41-87.28-24.26-110.81-63.04C-5.15,259.22-5.08,256.06,88.46,107.99c24.22-38.34,66.56-61.43,111.91-61.02,31.28.28,67.73.61,99.01.89,45.36.41,87.28,24.26,110.81,63.04Z"/>
-  <text class="st1" transform="translate(133.59 187.94)"><tspan x="0" y="0">PCL</tspan></text>
-  <text class="st0" transform="translate(117.3 351.33)"><tspan x="0" y="0">O4</tspan></text>
-  <text class="st2" transform="translate(171.6 464.28)"><tspan x="0" y="0">Z’cx</tspan></text>
+  <rect x="92" y="92" width="840" height="840" rx="180" ry="180" fill="url(#o4Blue)" />
+  <text x="512" y="470" text-anchor="middle" fill="#FFFFFF"
+        font-family="-apple-system, Helvetica Neue, Arial, sans-serif"
+        font-size="210" font-weight="600">PCL</text>
+  <text x="512" y="790" text-anchor="middle" fill="#FFFFFF"
+        font-family="-apple-system, Helvetica Neue, Arial, sans-serif"
+        font-size="320" font-weight="700">O4</text>
 </svg>

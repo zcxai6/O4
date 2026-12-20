@@ -17,7 +17,7 @@ public partial class SetupViewModel : ViewModelBase
     [
         new() { Id = int.MinValue, Title = "游戏", IsHeader = true },
         new() { Id = 0, Title = "启动选项", Icon = PclIcons.Rocket, IsSelected = true },
-        new() { Id = 21, Title = "微软账号", Icon = PclIcons.Bubbles },
+        new() { Id = 21, Title = "账号", Icon = PclIcons.Bubbles },
         new() { Id = 9, Title = "Java 与内存", Icon = PclIcons.Coffee },
 
         new() { Id = int.MinValue, Title = "启动器", IsHeader = true },

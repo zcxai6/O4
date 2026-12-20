@@ -1,45 +1,54 @@
-## 官方 QQ 交流 1 群：966504100
-## 官方 QQ 交流 2 群：1056704950
+# PCL O4
 
-## 由于不可抗力的影响，目前该项目暂缓开发
-## 全力重构中，请查看 next 分支
+跨平台 Minecraft 启动器，基于 Avalonia 12 / .NET 10，支持 macOS、Windows、Linux。
 
-<div align=center>
+PCL O4 由 [PCL.Neo](https://github.com/PCL-Community/PCL.Neo)（Avalonia 跨平台分支）二次开发而来，
+并参考 [PCL-CE](https://github.com/PCL-Community/PCL-CE) 的实现补齐了大量功能。
+界面风格沿用 PCL2（作者：龙腾猫跃）的原生自绘控件，原生运行，自然快。
 
-<img alt="Logo" src="/Icon.svg" width="256">
+> 本仓库为**私人仓库**，不对外公开。上面的上游链接仅作来源说明，
+> 项目本身与上游组织无关，问题反馈请走应用内「设置 → 反馈」。
 
-# PCL.Neo ![GitHub commit activity](https://img.shields.io/github/commit-activity/t/PCL-Community/PCL.Neo) ![GitHub Repo stars](https://img.shields.io/github/stars/PCL-Community/PCL.Neo)
+## 技术栈
 
-[![](https://hits.zkitefly.eu.org/?tag=https://github.com/PCL-Community/PCL.Neo)](https://hits.zkitefly.eu.org/?tag=https://github.com/PCL-Community/PCL.Neo&web=true)
+| 项 | 版本 |
+|---|---|
+| 框架 | Avalonia 12.1.5 |
+| 运行时 | .NET 10 |
+| 原生核心 | pclcpp（C++ 17，`pclcli` / `pclmcp` / C ABI `libpcl`） |
+| 目标平台 | macOS（arm64 / x64）、Windows、Linux |
 
-**真正的跨平台 PCL，来了。**
+## 主要功能
 
-</div>
-
-基于 Avalonia 的下一代跨平台启动器，由 [PCL2](https://github.com/Meloong-Git/PCL)（作者：龙腾猫跃） 项目重构。\
-使用最新的 .NET 9 强力驱动，支持 Windows、Linux 和 macOS。\
-原生运行，自然快！
-
-## 特色
-
-- **跨平台**：借助于强大的 **Avalonia** 框架，你可以在 Windows、Linux 和 macOS 上体验 PCL.Neo！
-- **像素级还原**：PCL.Neo 的界面，功能与原版 PCL 几乎一致。
-- **原生运行**：PCL.Neo 是原生自绘控件，自然快！
-- **无付费功能**：PCL.Neo 的任何功能都不需要**付费**！
-
-## 贡献指南
-
-如果你想为此项目做出贡献，请参考[这里](docs/pcl_neo_contribution_guide.md)
-
-## 协议声明
-
-PCL.Neo.Core 使用 **MIT license**，而主项目使用与主线相同的协议。因此你可以放心使用 PCL.Neo.Core 用于你的项目。
+- **启动与版本**：版本清单与安装、官方/镜像源切换、加载器整合安装（Forge / NeoForge / Fabric / Legacy Fabric / OptiFine）、内存与 Java 自动选择、启动后自动加入服务器、后台启动。
+- **游戏目录兼容**：同时识别官方布局、Prism/MultiMC 风格多实例布局与混合目录，自动合并实例列表。
+- **下载**：资源安装、并发可调的后台下载队列、任务取消/移除、已完成记录清理。
+- **模组超市**：Modrinth 搜索/筛选/分页、详情图集、版本匹配拦截、本地 Mod 启用禁用与更新查询。
+- **联机**：内置陶瓦联机（基于开源 EasyTier 的虚拟局域网），创建/加入房间、后台保活；核心缺失时可自行下载。
+- **账号**：离线玩家名 + 微软账号设备码登录，统一在「设置 → 账号」。
+- **界面**：PCL2 风格蓝色顶栏、主题色/背景色/字体/字号自定义、页面切换动画、卡片选中晕染。
+- **诊断**：游戏崩溃日志自动分析并给出原因与建议、网络端口调试桥（127.0.0.1:7322）。
+- **实例管理**：重命名、打开目录、导出 zip；安装失败自动回滚半成品版本。
 
 ## 项目文档
 
-- [功能说明](docs/FEATURES.md) —— 当前提供的功能、游戏目录布局兼容规则、配置存放位置。
+- [功能说明](docs/FEATURES.md) —— 当前功能、游戏目录布局兼容规则、配置存放位置。
 - [功能与服务协议](docs/SERVICE_AGREEMENT.md) —— 使用条款、第三方服务、本地数据与隐私、免责与开源许可。
-- [贡献指南](docs/pcl_neo_contribution_guide.md)
-- [11 项改造提纲](docs/O4_11项改造提纲.md) 与 [可行性分析报告](docs/O4_可行性分析报告.md)
 
-应用内也可在「设置 → 关于 → 开源协议」查看 LICENSE / LICENSE.Core 原文与第三方组件鸣谢。
+应用内「设置 → 关于 → 开源协议」可查看 LICENSE / LICENSE.Core 原文与第三方组件鸣谢。
+
+## 构建
+
+```bash
+dotnet build PCL.Neo.slnx -c Release
+```
+
+macOS 双架构打包：
+
+```bash
+PATH="$HOME/.dotnet:$PATH" bash mac-publish-assets/package-mac.sh
+```
+
+## 协议
+
+`PCL.Neo.Core` 使用 MIT license，主项目沿用上游协议；详见仓库根 `LICENSE` / `LICENSE.Core`。

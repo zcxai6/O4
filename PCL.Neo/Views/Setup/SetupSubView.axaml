@@ -21,7 +21,7 @@
             <Setter Property="MinHeight" Value="34" />
         </Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ColorBrush6}" />
+            <Setter Property="Background" Value="{DynamicResource ColorBrush3Glow}" />
         </Style>
         <!--  分类切换的 Opacity 过渡由 SetupSubView.axaml.cs 的 ApplySwitchTransitions 统一设置，
               以便「界面 → 页面动画」开关能实时开关它。各面板用 Opacity 绑定而非 IsVisible
@@ -43,7 +43,7 @@
             <!--  切换左侧分类时由 SetupSubView.axaml.cs 对这个容器做淡入动画  -->
             <Panel x:Name="ContentRoot">
                 <!--  启动选项：内存 + 游戏目录  -->
-                <StackPanel Opacity="{Binding IsLaunch, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsLaunch}" Spacing="14">
+                <StackPanel IsVisible="{Binding IsLaunch}" Spacing="14">
                     <controls:MyCard Title="内存分配">
                         <StackPanel Margin="20,46,20,12" Spacing="6">
                             <Grid ColumnDefinitions="*,Auto">
@@ -103,22 +103,6 @@
                         </StackPanel>
                     </controls:MyCard>
 
-                    <controls:MyCard Title="玩家名">
-                        <StackPanel Margin="20,48,20,12" Spacing="8">
-                            <TextBox
-                                CornerRadius="4"
-                                FontSize="{DynamicResource FontSize12}"
-                                Name="PlayerNameTextBox"
-                                Text="{Binding PlayerName, Mode=TwoWay}"
-                                Watermark="离线模式下的用户名" />
-                            <TextBlock
-                                FontSize="{DynamicResource FontSize11}"
-                                Foreground="{DynamicResource ColorBrushGray3}"
-                                Text="离线登录的用户名，进游戏后的角色名就是它。"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </controls:MyCard>
-
                     <controls:MyCard Title="启动后加入服务器">
                         <StackPanel Margin="20,48,20,12" Spacing="8">
                             <CheckBox
@@ -140,7 +124,7 @@
                 </StackPanel>
 
                 <!--  Java 环境  -->
-                <StackPanel Opacity="{Binding IsJava, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsJava}" Spacing="14">
+                <StackPanel IsVisible="{Binding IsJava}" Spacing="14">
                     <controls:MyCard Title="Java 环境">
                         <Grid Margin="20,46,20,14" RowDefinitions="Auto,*,Auto">
                             <Grid ColumnDefinitions="*,Auto,Auto">
@@ -228,9 +212,25 @@
                     </controls:MyCard>
                 </StackPanel>
 
-                <!--  微软账号：设备码登录  -->
-                <StackPanel Opacity="{Binding IsAccount, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsAccount}" Spacing="14">
-                    <controls:MyCard Title="微软账号">
+                <!--  账号：离线玩家名 + 微软正版登录，统一入口  -->
+                <StackPanel IsVisible="{Binding IsAccount}" Spacing="14">
+                    <controls:MyCard Title="离线账号">
+                        <StackPanel Margin="20,48,20,12" Spacing="8">
+                            <TextBox
+                                CornerRadius="4"
+                                FontSize="{DynamicResource FontSize12}"
+                                Name="PlayerNameTextBox"
+                                Text="{Binding PlayerName, Mode=TwoWay}"
+                                Watermark="离线模式下的用户名" />
+                            <TextBlock
+                                FontSize="{DynamicResource FontSize11}"
+                                Foreground="{DynamicResource ColorBrushGray3}"
+                                Text="离线登录的用户名，进游戏后的角色名就是它。首页点「切换账号」会直接跳到这里。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </controls:MyCard>
+
+                    <controls:MyCard Title="正版账号（微软登录）">
                         <StackPanel Margin="20,46,20,12" Spacing="10">
                             <TextBlock
                                 FontSize="{DynamicResource FontSize13}"
@@ -283,7 +283,7 @@
                 </StackPanel>
 
                 <!--  界面：3(b) 主题色 / 背景色 / 名称 / 字体 / 字号 / 动画  -->
-                <StackPanel Opacity="{Binding IsUi, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsUi}" Spacing="14">
+                <StackPanel IsVisible="{Binding IsUi}" Spacing="14">
                     <controls:MyCard Title="主题色">
                         <StackPanel Margin="20,46,20,12" Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
@@ -476,7 +476,7 @@
                 </StackPanel>
 
                 <!--  后台设置：所有后台行动的开关与状态集中在这里  -->
-                <StackPanel Opacity="{Binding IsBackground, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsBackground}" Spacing="14">
+                <StackPanel IsVisible="{Binding IsBackground}" Spacing="14">
                     <controls:MyCard Title="后台启动">
                         <StackPanel Margin="20,46,20,12" Spacing="8">
                             <CheckBox
@@ -577,7 +577,7 @@
                 </StackPanel>
 
                 <!--  下载设置：所有下载相关配置集中在这里  -->
-                <StackPanel Opacity="{Binding IsDownloadSettings, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsDownloadSettings}" Spacing="14">
+                <StackPanel IsVisible="{Binding IsDownloadSettings}" Spacing="14">
                     <controls:MyCard Title="下载源">
                         <StackPanel Margin="20,48,20,12" Spacing="8">
                             <CheckBox
@@ -644,7 +644,7 @@
                 </StackPanel>
 
                 <!--  开源协议：协议原文内嵌在程序里，单文件发布后依然能查看  -->
-                <StackPanel Opacity="{Binding IsLicense, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsLicense}" Spacing="14">
+                <StackPanel IsVisible="{Binding IsLicense}" Spacing="14">
                     <controls:MyCard Title="PCL 使用指南（仓库 LICENSE 原文）">
                         <SelectableTextBlock
                             Margin="20,48,20,12"
@@ -684,7 +684,7 @@
                 </StackPanel>
 
                 <!--  运行日志  -->
-                <StackPanel Opacity="{Binding IsLog, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsLog}" Spacing="14">
+                <StackPanel IsVisible="{Binding IsLog}" Spacing="14">
                     <controls:MyCard Title="运行日志">
                         <Grid Margin="20,44,20,12" RowDefinitions="Auto,*,Auto">
                             <Grid ColumnDefinitions="*,Auto,Auto,Auto">
@@ -768,9 +768,79 @@
                     </controls:MyCard>
                 </StackPanel>
 
+                <!--  检查更新  -->
+                <StackPanel IsVisible="{Binding IsUpdate}" Spacing="14">
+                    <controls:MyCard Title="检查更新">
+                        <StackPanel Margin="20,46,20,16" Spacing="10">
+                            <TextBlock
+                                FontSize="{DynamicResource FontSize13}"
+                                Foreground="{DynamicResource ColorBrushGray2}"
+                                Text="{Binding UpdateStatus}"
+                                TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
+                                    ColorType="Highlight"
+                                    Command="{Binding CheckUpdateCommand}"
+                                    Text="检查更新" />
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
+                                    Command="{Binding OpenUpdateReleaseCommand}"
+                                    Text="打开发布页" />
+                            </StackPanel>
+                            <TextBlock
+                                FontSize="{DynamicResource FontSize11}"
+                                Foreground="{DynamicResource ColorBrushGray3}"
+                                Text="当前为私人仓库构建，自动检查依赖外部版本源；未配置时会提示手动查看发布页。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </controls:MyCard>
+                </StackPanel>
+
+                <!--  反馈  -->
+                <StackPanel IsVisible="{Binding IsFeedback}" Spacing="14">
+                    <controls:MyCard Title="反馈问题">
+                        <StackPanel Margin="20,46,20,16" Spacing="10">
+                            <TextBlock
+                                FontSize="{DynamicResource FontSize13}"
+                                Foreground="{DynamicResource ColorBrushGray2}"
+                                Text="{Binding FeedbackStatus}"
+                                TextWrapping="Wrap" />
+                            <WrapPanel Orientation="Horizontal">
+                                <controls:MyButton
+                                    Width="140"
+                                    Height="30"
+                                    Margin="0,0,8,8"
+                                    ColorType="Highlight"
+                                    Command="{Binding OpenFeedbackIssueCommand}"
+                                    Text="提交 Issue" />
+                                <controls:MyButton
+                                    Width="140"
+                                    Height="30"
+                                    Margin="0,0,8,8"
+                                    Command="{Binding CopyFeedbackInfoCommand}"
+                                    Text="复制环境与日志" />
+                                <controls:MyButton
+                                    Width="140"
+                                    Height="30"
+                                    Margin="0,0,8,8"
+                                    Command="{Binding OpenFeedbackLogCommand}"
+                                    Text="打开日志文件" />
+                            </WrapPanel>
+                            <TextBlock
+                                FontSize="{DynamicResource FontSize11}"
+                                Foreground="{DynamicResource ColorBrushGray3}"
+                                Text="提交 Issue 时会自动预填版本、系统、架构等环境信息；「复制环境与日志」还会带上最近 200 行运行日志，方便直接粘贴。"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </controls:MyCard>
+                </StackPanel>
+
                 <!--  其余分类：说明卡  -->
                 <controls:MyCard
-                    Opacity="{Binding IsInfo, Converter={StaticResource BoolToOpacityConverter}}" IsHitTestVisible="{Binding IsInfo}"
+                    IsVisible="{Binding IsInfo}"
                     Title="{Binding InfoTitle}">
                     <TextBlock
                         Margin="20,46,20,0"

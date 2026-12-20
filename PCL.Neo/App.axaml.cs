@@ -5,18 +5,10 @@ using Avalonia.Markup.Xaml;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 using PCL.Neo.Core.Models.Minecraft.Java;
-using PCL.Neo.Core.Service.Accounts;
-using PCL.Neo.Core.Service.Accounts.MicrosoftAuth;
-using PCL.Neo.Core.Service.Game;
 using PCL.Neo.Services;
 using PCL.Neo.ViewModels;
-using PCL.Neo.ViewModels.Download;
 using PCL.Neo.ViewModels.Home;
-using PCL.Neo.ViewModels.Online;
-using PCL.Neo.ViewModels.Other;
-using PCL.Neo.ViewModels.Setup;
 using PCL.Neo.Views;
-using PCL.Neo.Views.Online;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -35,51 +27,15 @@ public class App : Application
         AvaloniaXamlLoader.Load(this);
     }
 
-    private static IServiceProvider ConfigureServices()
-    {
-        return new ServiceCollection()
-            .AddTransient<MainWindowViewModel>()
-            .AddTransient<HomeViewModel>().AddTransient<HomeSubViewModel>()
-            .AddTransient<OnlineViewModel>().AddTransient<OnlineSubViewModel>()
-            .AddTransient<DownloadViewModel>().AddTransient<DownloadSubViewModel>()
-            .AddTransient<SetupViewModel>().AddTransient<SetupSubViewModel>()
-            .AddTransient<OtherViewModel>().AddTransient<OtherSubViewModel>()
-            .AddSingleton<DownloadSession>()
-            .AddSingleton<SetupSession>()
-            .AddSingleton<OtherSession>()
-            .AddSingleton<DownloadManager>()
-            .AddSingleton<LauncherSettings>()
-            .AddSingleton<LogService>()
-            .AddSingleton<TaowaService>()
-            .AddSingleton<DebugBridgeService>()
-
-            .AddSingleton<INavigationService, NavigationService>()
-            .AddSingleton<StorageService>()
-            .AddSingleton<UserService>()
-            .AddSingleton<JobService>()
-            .AddSingleton<IAccountService, AccountService>()
-            .AddSingleton<MicrosoftLoginService>()
-            .AddSingleton<IJavaManager, JavaManager>()
-            .AddSingleton<IGameService, GameService>()
-            .AddSingleton<IGameLauncherService, GameLauncherService>()
-            .AddSingleton<IMicrosoftAuthService, MicrosoftAuthService>()
-            .BuildServiceProvider();
-    }
+    // DI 注册已抽到主体服务 ServiceRegistry（按页面/主体状态/功能小服务分组），
+    // 这里只保留启动流程，不再把注册表和窗口初始化融在一起。
+    private static IServiceProvider ConfigureServices() => ServiceRegistry.Build();
 
     public override void OnFrameworkInitializationCompleted()
     {
         Ioc.Default.ConfigureServices(ConfigureServices());
 
-        // 9(a)：进程内 C ABI 能力协商（op=version，不联网）。库缺失 / 架构不符时
-        // 只记一条日志，不影响 pclcli 子进程这条主路径。
-        var abi = PclNativeBridge.Probe();
-        Ioc.Default.GetService<LogService>()?.Info($"[C ABI] {abi.Message}");
-        if (abi.Available)
-            Ioc.Default.GetService<LogService>()?.Info($"[C ABI] 能力：{abi.Capabilities}");
-
         var vm = Ioc.Default.GetRequiredService<MainWindowViewModel>();
-        Task.Run(Ioc.Default.GetRequiredService<IJavaManager>().JavaListInitAsync);
-        Task.Run(Ioc.Default.GetRequiredService<DebugBridgeService>().Start);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // Avoid duplicate validations from both Avalonia and the CommunityToolkit.
@@ -87,9 +43,22 @@ public class App : Application
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
 
-            // 窗口调试桥：C# 主进程内提供 /state /resize /drag 探针（仅本机 7323）
-            _windowDebug = new WindowDebugBridge(() => desktop.MainWindow, msg => Console.WriteLine(msg));
-            _windowDebug.Start();
+            // 启动速度：C ABI 探测（动态库加载）、调试桥端口绑定、Java 列表初始化
+            // 全部放到窗口首帧之后的后台线程，不拖慢 UI 线程上的窗口创建与首页导航。
+            window.Loaded += (_, _) => _ = Task.Run(() =>
+            {
+                var log = Ioc.Default.GetService<LogService>();
+                var abi = PclNativeBridge.Probe();
+                log?.Info($"[C ABI] {abi.Message}");
+                if (abi.Available) log?.Info($"[C ABI] 能力：{abi.Capabilities}");
+
+                Ioc.Default.GetRequiredService<IJavaManager>().JavaListInitAsync().GetAwaiter().GetResult();
+                Ioc.Default.GetRequiredService<DebugBridgeService>().Start();
+
+                // 窗口调试桥：C# 主进程内提供 /state /resize /drag 探针（仅本机 7323）
+                _windowDebug = new WindowDebugBridge(() => desktop.MainWindow, msg => Console.WriteLine(msg));
+                _windowDebug.Start();
+            });
 
             // 9(b)：真正退出时清掉除游戏外的全部后台活动。
             // 后台启动只是 window.Hide()，不触发 Closing；游戏退出后的 RestoreMainWindow
