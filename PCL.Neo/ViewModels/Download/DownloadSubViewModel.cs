@@ -80,7 +80,8 @@ public partial class DownloadSubViewModel : ViewModelBase
     private int _installerSeq;
 
     public ObservableCollection<ManifestVersion> Filtered { get; } = [];
-    public ObservableCollection<ModProjectCard> Projects { get; } = [];
+    /// <summary>搜索结果整体替换（而非逐项 Add），避免结果入场时列表一条条重排。</summary>
+    [ObservableProperty] private ObservableCollection<ModProjectCard> _projects = [];
     public ObservableCollection<LoaderBuild> LoaderBuilds { get; } = [];
 
     [ObservableProperty] private string _searchText = "";
@@ -308,7 +309,7 @@ public partial class DownloadSubViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            Status = "获取版本列表失败：" + ex.Message;
+            Status = ""; UserNotice.Error($"获取版本列表失败：{ex.Message}");
         }
         finally
         {
@@ -363,7 +364,7 @@ public partial class DownloadSubViewModel : ViewModelBase
         var ids = ModFavoritesService.All;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Projects.Clear();
+            Projects = [];
             SelectedProject = null;
             ShowModDetail = false;
             ShowResourceLoading = true;
@@ -373,7 +374,7 @@ public partial class DownloadSubViewModel : ViewModelBase
         });
 
         var seq = ++_searchSeq;
-        var loaded = 0;
+        var cards = new List<ModProjectCard>();
         foreach (var id in ids)
         {
             try
@@ -387,11 +388,7 @@ public partial class DownloadSubViewModel : ViewModelBase
                     Updated = detail.Updated
                 };
                 var card = new ModProjectCard(proj);
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    Projects.Add(card);
-                    loaded++;
-                });
+                cards.Add(card);
                 _ = card.LoadIconAsync();
             }
             catch (Exception ex)
@@ -403,13 +400,16 @@ public partial class DownloadSubViewModel : ViewModelBase
         if (seq != _searchSeq) return;
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
+            // 与搜索结果一致：全部就绪后一次性呈现，避免收藏一项项蹦出来
+            Projects = new ObservableCollection<ModProjectCard>(cards);
             ShowResourceLoading = Projects.Count == 0;
             if (Projects.Count == 0 && ids.Count > 0)
             {
                 ResourceLoadingState = PCL.Neo.Controls.MyLoading.LoadingState.Error;
                 ResourceLoadingText = "收藏加载失败，可重试";
+                UserNotice.Warn("收藏加载失败，可重新进入收藏页重试");
             }
-            ResourceStatus = $"收藏 {loaded} 个项目（在资源卡片点星标可收藏 / 取消）";
+            ResourceStatus = $"收藏 {Projects.Count} 个项目（在资源卡片点星标可收藏 / 取消）";
         });
     }
 
@@ -433,7 +433,7 @@ public partial class DownloadSubViewModel : ViewModelBase
             ResourceLoadingState = PCL.Neo.Controls.MyLoading.LoadingState.Loading;
             ResourceLoadingText = "正在搜索";
             // 先清空：否则请求返回前列表还是上个分类的内容，点下载会放进错误目录
-            Projects.Clear();
+            Projects = [];
             SelectedProject = null;
             ShowModDetail = false;
         }
@@ -446,16 +446,22 @@ public partial class DownloadSubViewModel : ViewModelBase
                 CategoryValue, SortValue, _offset);
             if (seq != _searchSeq) return;
 
-            foreach (var p in list)
+            // 一次性替换集合：逐项 Add 会让结果一条条淡入/重排，和入场动画叠加
+            // 就是「半截卡片 + 文字滞后」的撕裂感。append 仍逐项追加（不重置滚动位置）。
+            var cards = list.Select(p => new ModProjectCard(p)).ToList();
+            if (append)
             {
-                var card = new ModProjectCard(p);
-                Projects.Add(card);
-                _ = card.LoadIconAsync();
+                foreach (var card in cards) Projects.Add(card);
             }
+            else
+            {
+                Projects = new ObservableCollection<ModProjectCard>(cards);
+                SelectedProject = null; // 不再自动选中首项，选中态只来自用户点击
+            }
+            foreach (var card in cards) _ = card.LoadIconAsync();
 
             _offset += list.Count;
             HasMore = list.Count >= PageSize;
-            if (!append) SelectedProject = Projects.FirstOrDefault();
             ResourceStatus = Projects.Count > 0
                 ? $"已显示 {Projects.Count} 个结果{(HasMore ? "（还能继续加载）" : "，到底了")}"
                 : "没有结果（换个关键词，或放宽游戏版本 / 分类筛选）";
@@ -466,6 +472,7 @@ public partial class DownloadSubViewModel : ViewModelBase
                 {
                     ResourceLoadingState = PCL.Neo.Controls.MyLoading.LoadingState.Error;
                     ResourceLoadingText = "没搜到，换个词或放宽筛选";
+                    UserNotice.Info("没有匹配的资源，换个词或放宽筛选");
                 }
             }
             _log.Info($"Modrinth 搜索 {ProjectType} q='{ResourceQuery}' sort={SortValue} " +
@@ -476,6 +483,7 @@ public partial class DownloadSubViewModel : ViewModelBase
             if (seq == _searchSeq)
             {
                 ResourceStatus = "搜索失败（可能是网络问题）：" + ex.Message + "。可以点「搜索」重试。";
+                UserNotice.Error("搜索失败，请检查网络后点「搜索」重试");
                 if (!append)
                 {
                     ShowResourceLoading = true;
@@ -639,7 +647,7 @@ public partial class DownloadSubViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            if (seq == _installerSeq) LoaderStatus = "获取加载器版本失败：" + ex.Message;
+            if (seq == _installerSeq) { LoaderStatus = ""; UserNotice.Error($"获取加载器版本失败：{ex.Message}"); }
         }
     }
 
@@ -1076,7 +1084,7 @@ public partial class DownloadSubViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            VersionStatus = "读取失败：" + ex.Message;
+            VersionStatus = ""; UserNotice.Error($"读取失败：{ex.Message}");
             _log.Error($"读取已安装版本失败：{ex.Message}");
         }
         finally
@@ -1131,7 +1139,7 @@ public partial class DownloadSubViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            VersionStatus = $"删除失败：{ex.Message}";
+            VersionStatus = ""; UserNotice.Error($"删除失败：{ex.Message}");
             _log.Error($"删除版本失败 {item.Id}：{ex.Message}");
         }
     }
@@ -1179,7 +1187,7 @@ public partial class DownloadSubViewModel : ViewModelBase
     {
         if (item is null) return;
         if (!InstanceManager.OpenFolder(item.TargetPath))
-            VersionStatus = "打开目录失败：路径不存在或系统拒绝打开";
+            VersionStatus = ""; UserNotice.Error("打开目录失败：路径不存在或系统拒绝打开");
     }
 
     /// <summary>导出实例为 zip（配置文件排除缓存类大文件由 zip 自身压缩处理）。</summary>
@@ -1200,7 +1208,7 @@ public partial class DownloadSubViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            VersionStatus = "导出失败：" + ex.Message;
+            VersionStatus = ""; UserNotice.Error($"导出失败：{ex.Message}");
             _log.Error($"导出实例失败：{ex.Message}");
         }
     }
@@ -1249,6 +1257,19 @@ public partial class DownloadSubViewModel : ViewModelBase
         });
 
     /// <summary>把后台任务的文本回写到 item（页面文本由入队处统一给一句提示，避免互相覆盖）。</summary>
+    /// <summary>
+    /// 后台任务的状态文字只留作「下载管理」里的进度记录；
+    /// 结果类信息一律用左下角通知呈现（PCL 风格），不再让用户去状态文字里找错误。
+    /// </summary>
     private Action<string> MakeStatusSink(BackgroundDownload item) =>
-        m => Dispatcher.UIThread.Post(() => item.StatusText = m);
+        m => Dispatcher.UIThread.Post(() =>
+        {
+            item.StatusText = m;
+            if (m.Contains("失败") || m.Contains("拒绝") || m.Contains("无法继续") || m.Contains("没成功"))
+                UserNotice.Error(m);
+            else if (m.Contains("已取消") || m.Contains("没下全") || m.Contains("缺少") || m.Contains("过期"))
+                UserNotice.Warn(m);
+            else if (m.Contains("安装完成") || m.Contains("已装进") || m.Contains("已导出"))
+                UserNotice.Success(m);
+        });
 }

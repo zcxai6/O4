@@ -32,7 +32,13 @@ public sealed class O4DialogService
     private readonly Queue<(DialogRequest Request, TaskCompletionSource<string> Tcs)> _queue = new();
     private bool _showing;
 
-    public void Attach(Panel layer) => _layer = layer;
+    public void Attach(Panel layer)
+    {
+        _layer = layer;
+        // 窗口 Loaded 之前发出的弹窗请求会留在队列里，这里补派发，
+        // 否则调用方 await ShowAsync 会一直挂起。
+        _ = DrainAsync();
+    }
 
     /// <summary>显示弹窗并等待用户选择，返回按下的按钮文字（关闭时返回空串）。</summary>
     public Task<string> ShowAsync(DialogRequest request)

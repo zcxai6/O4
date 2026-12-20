@@ -363,7 +363,10 @@ public partial class SetupSubViewModel : ViewModelBase
     private void OpenUpdateRelease()
     {
         if (!UpdateCheckService.OpenUrl(UpdateCheckService.ReleasePageUrl))
-            UpdateStatus = "打开发布页失败，请检查网络或默认浏览器设置。";
+        {
+            UpdateStatus = "";
+            _notify.Error("打开发布页失败，请检查网络或默认浏览器设置");
+        }
     }
 
     // ---------------- 反馈 ----------------
@@ -372,9 +375,13 @@ public partial class SetupSubViewModel : ViewModelBase
     [RelayCommand]
     private void OpenFeedbackIssue()
     {
-        FeedbackStatus = FeedbackService.OpenIssuePage()
-            ? "已在浏览器打开新建 Issue 页面（已预填环境信息）。"
-            : "打开反馈页失败，请检查网络或默认浏览器设置。";
+        if (FeedbackService.OpenIssuePage())
+            FeedbackStatus = "已在浏览器打开新建 Issue 页面（已预填环境信息）。";
+        else
+        {
+            FeedbackStatus = "";
+            _notify.Error("打开反馈页失败，请检查网络或默认浏览器设置");
+        }
     }
 
     [RelayCommand]
@@ -392,9 +399,13 @@ public partial class SetupSubViewModel : ViewModelBase
     [RelayCommand]
     private void OpenFeedbackLog()
     {
-        FeedbackStatus = FeedbackService.OpenLogFile()
-            ? "已打开日志文件。"
-            : "日志文件尚未生成或无法打开。";
+        if (FeedbackService.OpenLogFile())
+            FeedbackStatus = "已打开日志文件。";
+        else
+        {
+            FeedbackStatus = "";
+            _notify.Warning("日志文件尚未生成或无法打开");
+        }
     }
 
     // ---------------- 开源协议：内嵌原文，单文件发布后依然可见 ----------------
@@ -672,7 +683,7 @@ public partial class SetupSubViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            JavaStatus = "探测失败：" + ex.Message;
+            JavaStatus = ""; _notify.Error($"Java 探测失败：{ex.Message}");
             _log.Error($"Java 探测失败：{ex.Message}");
         }
     }

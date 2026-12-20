@@ -77,31 +77,42 @@ public sealed class MicrosoftLoginService : IDisposable
                 state => OnUi(() => HandleState(state, logger)),
                 ex => OnUi(() =>
                 {
-                    IsLogging = false;
-                    StatusText = "登录失败：" + ex.Message;
-                    logger?.Invoke($"微软登录失败：{ex.Message}");
-                    CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<NotifyService>()
-                        ?.Error("微软登录失败：" + ex.Message);
-                    Raise();
+                    // 失败原因走红色通知，不再写进「登录状态」卡片
+                    Fail($"微软登录失败：{ex.Message}", logger);
                 }),
                 () => OnUi(() =>
                 {
-                    if (IsLogging)
-                    {
-                        IsLogging = false;
-                        StatusText = "登录流程已结束";
-                        Raise();
-                    }
+                    if (IsLogging) Warn("登录流程已结束，可重新尝试");
                 }));
             _subscription.Add(sub);
         }
         catch (Exception ex)
         {
-            IsLogging = false;
-            StatusText = "登录启动失败：" + ex.Message;
-            logger?.Invoke($"微软登录启动失败：{ex.Message}");
-            Raise();
+            // 用户点名的那一条：不该显示成登录状态卡片里的「登录启动失败」，
+            // 而是左下角红色通知「启动失败」。
+            Fail($"启动失败：{ex.Message}", logger);
         }
+    }
+
+    /// <summary>失败统一出口：清掉登录中状态、状态卡片复位、红色通知 + 日志。</summary>
+    private void Fail(string text, Action<string>? log = null)
+    {
+        IsLogging = false;
+        LoginSucceeded = false;
+        StatusText = "尚未登录";
+        UserNotice.Error(text);
+        log?.Invoke(text);
+        Raise();
+    }
+
+    /// <summary>非致命终态（拒绝 / 过期 / 网络 / 服务器）：黄色通知，同样不占状态卡片。</summary>
+    private void Warn(string text, Action<string>? log = null)
+    {
+        IsLogging = false;
+        StatusText = "尚未登录";
+        UserNotice.Warn(text);
+        log?.Invoke(text);
+        Raise();
     }
 
     private async void HandleState(DeviceFlowState state, Action<string>? log)
@@ -131,30 +142,24 @@ public sealed class MicrosoftLoginService : IDisposable
                     CurrentAccountName = succeeded.Account.GetDisplayName();
                     StatusText = $"登录成功：{CurrentAccountName}";
                     log?.Invoke($"微软账号登录成功：{CurrentAccountName}");
-                    CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<NotifyService>()
-                        ?.Success($"已登录微软账号：{CurrentAccountName}");
+                    UserNotice.Success($"已登录微软账号：{CurrentAccountName}");
                 }
                 catch (Exception ex)
                 {
-                    StatusText = "账号已验证，但保存失败：" + ex.Message;
-                    log?.Invoke($"微软账号保存失败：{ex.Message}");
+                    Fail($"账号已验证，但保存失败：{ex.Message}", log);
                 }
                 break;
             case DeviceFlowDeclined:
-                IsLogging = false;
-                StatusText = "你拒绝了授权，登录已取消";
+                Warn("你拒绝了授权，登录已取消", log);
                 break;
             case DeviceFlowExpired:
-                IsLogging = false;
-                StatusText = "设备码已过期，请重新登录";
+                Warn("设备码已过期，请重新登录", log);
                 break;
             case DeviceFlowInternetError:
-                IsLogging = false;
-                StatusText = "网络连接失败，请检查网络后重试";
+                Fail("网络连接失败，请检查网络后重试", log);
                 break;
             case DeviceFlowJsonError:
-                IsLogging = false;
-                StatusText = "服务器返回异常，请稍后重试";
+                Fail("服务器返回异常，请稍后重试", log);
                 break;
             default:
                 StatusText = "登录状态：" + state.GetType().Name;
@@ -165,10 +170,7 @@ public sealed class MicrosoftLoginService : IDisposable
         catch (Exception ex)
         {
             // async void 里的异常不能漏出去，否则会直接带走进程
-            IsLogging = false;
-            StatusText = "登录过程出错：" + ex.Message;
-            log?.Invoke($"微软登录状态处理失败：{ex.Message}");
-            Raise();
+            Fail($"登录过程出错：{ex.Message}", log);
         }
     }
 

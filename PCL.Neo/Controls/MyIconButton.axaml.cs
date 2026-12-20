@@ -200,7 +200,9 @@ public class MyIconButton : Button
                 break;
         }
 
-        _panBack.Background = (SolidColorBrush)new MyColor(0, 255, 255, 255);
+        // 不要在这里覆盖 PanBack.Background：它在模板里绑定到控件的 Background，
+        // 由 XAML 的常驻底色（返回按钮的 #1AFFFFFF）和 :pointerover 伪类共同控制。
+        // 以前这里硬写成全透明，导致「返回按钮加底色」的修复在运行时被抹掉。
     }
 
     private void SetPseudoClass()

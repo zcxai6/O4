@@ -58,7 +58,8 @@ public partial class OnlineSubViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            CoreHint = "打开下载页失败：" + ex.Message;
+            CoreHint = "";
+            UserNotice.Error($"打开下载页失败：{ex.Message}");
         }
     }
 

@@ -207,7 +207,8 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         }
         catch (Exception ex)
         {
-            Status = "读取版本列表失败：" + ex.Message;
+            Status = "";
+            UserNotice.Error($"读取版本列表失败：{ex.Message}");
         }
         finally
         {
@@ -243,14 +244,19 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
 
         if (SelectedInstance is null)
         {
-            Status = "请先选择一个实例（游戏目录里可能还没装版本）";
+            UserNotice.Info("请先选择一个实例（游戏目录里可能还没装版本）");
             IsInstanceListOpen = Instances.Count > 0;
             return;
         }
 
         if (!SelectedInstance.Ready)
         {
-            Status = "该版本文件不完整，请先在「下载」页重新安装";
+            // 「文件不完整，去重新下载」这类需要用户做决定的提示走弹窗，不写在状态文字里
+            var choice = await UserNotice.AskAsync("版本文件不完整",
+                $"{SelectedInstance.Id} 缺少必要文件，暂时无法启动。\n请到「下载」页重新安装这个版本。",
+                ["去下载", "关闭"], warn: true);
+            if (choice == "去下载")
+                await _navigationService.GoToAsync<PCL.Neo.ViewModels.Download.DownloadViewModel>();
             return;
         }
 
@@ -320,8 +326,9 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             var err = await result.Task;
             if (err is not null)
             {
-                Status = "启动失败：" + err;
+                Status = "";
                 _log.Error($"启动失败：{err}");
+                UserNotice.Error($"启动失败：{err}");
                 IsLaunching = false;
                 OpenLaunchLogOnce();
                 return;
@@ -333,8 +340,9 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
         }
         catch (Exception ex)
         {
-            Status = "启动失败：" + ex.Message;
+            Status = "";
             _log.Error($"启动失败：{ex.Message}");
+            UserNotice.Error($"启动失败：{ex.Message}");
             IsLaunching = false;
             OpenLaunchLogOnce();
         }

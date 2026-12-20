@@ -21,7 +21,7 @@
             <Setter Property="MinHeight" Value="34" />
         </Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource ColorBrush3Glow}" />
+            <Setter Property="Background" Value="Transparent" />
         </Style>
         <Style Selector="ListBoxItem:selected TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource ColorBrush3}" />
@@ -259,14 +259,14 @@
                 ColumnDefinitions="Auto,Auto,Auto,*">
                 <ComboBox
                     Grid.Column="0"
-                    Width="120"
+                    Width="150"
                     Height="30"
                     FontSize="{DynamicResource FontSize12}"
                     ItemsSource="{Binding SortLabels}"
                     SelectedIndex="{Binding SortIndex}" />
                 <ComboBox
                     Grid.Column="1"
-                    Width="120"
+                    Width="160"
                     Height="30"
                     Margin="8,0,0,0"
                     FontSize="{DynamicResource FontSize12}"
@@ -294,6 +294,23 @@
                             <Grid
                                 Margin="0,3"
                                 ColumnDefinitions="2,44,*,Auto,Auto,Auto,Auto">
+                                <!--  选中态：主题色淡蓝晕染 + 细边框，与主题色联动（PCL 风格）  -->
+                                <Border
+                                    Grid.ColumnSpan="7"
+                                    Margin="-2,-3"
+                                    Background="{DynamicResource ColorBrush3Glow}"
+                                    CornerRadius="6"
+                                    Effect="blur(6)"
+                                    IsHitTestVisible="False"
+                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                                <Border
+                                    Grid.ColumnSpan="7"
+                                    Margin="-2,-3"
+                                    BorderBrush="{DynamicResource ColorBrush3GlowStrong}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    IsHitTestVisible="False"
+                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
                                 <Border
                                     Width="2"
                                     Margin="0,8"
@@ -332,11 +349,14 @@
                                 </StackPanel>
                                 <TextBlock
                                     Grid.Column="3"
-                                    Margin="0,0,10,0"
+                                    MaxWidth="110"
+                                    Margin="0,0,12,0"
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize11}"
                                     Foreground="{DynamicResource ColorBrushGray3}"
-                                    Text="{Binding DownloadsText}" />
+                                    Text="{Binding DownloadsText}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip.Tip="{Binding DownloadsText}" />
                                 <controls:MyButton
                                     Grid.Column="4"
                                     Width="36"

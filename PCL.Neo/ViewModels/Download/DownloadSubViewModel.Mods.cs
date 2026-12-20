@@ -258,7 +258,7 @@ public partial class DownloadSubViewModel
         catch (Exception ex)
         {
             // 断网 / 限流时给明确错误态，不白屏
-            DetailStatus = "详情加载失败：" + ex.Message + "（点「重试」再来一次）";
+            DetailStatus = ""; UserNotice.Error($"详情加载失败：{ex.Message}（点「重试」再来一次）");
             _log.Warn($"Mod 详情加载失败 {proj.Title}：{ex.Message}");
         }
         finally
@@ -336,7 +336,7 @@ public partial class DownloadSubViewModel
         }
         catch (Exception ex)
         {
-            DetailStatus = "查这个前置失败了：" + ex.Message;
+            DetailStatus = ""; UserNotice.Error($"查这个前置失败了：{ex.Message}");
         }
     }
 
@@ -357,7 +357,7 @@ public partial class DownloadSubViewModel
 
         if (DetailVersionMismatch && !force)
         {
-            DetailStatus = "已拦下：这个版本和当前游戏版本 / 加载器不匹配。换一个版本，或点「仍然安装」。";
+            DetailStatus = ""; UserNotice.Warn("版本不匹配：换一个版本，或点「仍然安装」");
             return;
         }
 
@@ -372,7 +372,7 @@ public partial class DownloadSubViewModel
         if (string.IsNullOrWhiteSpace(fileName) || fileName != file.FileName ||
             !fileName.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
         {
-            DetailStatus = "文件名不合法，已拒绝下载：" + file.FileName;
+            DetailStatus = ""; UserNotice.Error($"文件名不合法，已拒绝下载：{file.FileName}");
             return;
         }
 
@@ -453,7 +453,7 @@ public partial class DownloadSubViewModel
         }
         catch (Exception ex)
         {
-            Dispatcher.UIThread.Post(() => LocalModStatus = "扫描失败：" + ex.Message);
+            Dispatcher.UIThread.Post(() => { LocalModStatus = ""; UserNotice.Error($"扫描失败：{ex.Message}"); });
         }
     });
 
@@ -469,7 +469,7 @@ public partial class DownloadSubViewModel
         }
         catch (Exception ex)
         {
-            LocalModStatus = "切换失败：" + ex.Message;
+            LocalModStatus = ""; UserNotice.Error($"切换失败：{ex.Message}");
         }
     }
 
@@ -500,7 +500,7 @@ public partial class DownloadSubViewModel
         }
         catch (Exception ex)
         {
-            LocalModStatus = "删除失败：" + ex.Message;
+            LocalModStatus = ""; UserNotice.Error($"删除失败：{ex.Message}");
         }
     }
 
@@ -528,7 +528,7 @@ public partial class DownloadSubViewModel
         }
         catch (Exception ex)
         {
-            LocalModStatus = "打开文件夹失败：" + ex.Message;
+            LocalModStatus = ""; UserNotice.Error($"打开文件夹失败：{ex.Message}");
         }
     }
 }
