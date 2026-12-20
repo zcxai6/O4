@@ -27,7 +27,17 @@ public sealed class MicrosoftLoginService : IDisposable
     public bool LoginSucceeded { get; private set; }
     public string? CurrentAccountName { get; private set; }
 
+    /// <summary>是否有需要展示的状态（含失败原因），用于让「登录状态」卡片在失败后依然可见。</summary>
+    public bool HasStatus => StatusText != "尚未登录";
+
     public event Action? StateChanged;
+
+    private static void OnUi(Action action)
+    {
+        var d = Avalonia.Threading.Dispatcher.UIThread;
+        if (d.CheckAccess()) action();
+        else d.Post(action);
+    }
 
     /// <summary>读取当前选中的账号名（用于显示）。</summary>
     public async System.Threading.Tasks.Task RefreshCurrentAccountAsync()
@@ -60,16 +70,21 @@ public sealed class MicrosoftLoginService : IDisposable
         _subscription = new CompositeDisposable();
         try
         {
+            // 设备码流用 Observable.Create + ConfigureAwait(false)，回调在线程池线程。
+            // 所有状态更新必须切回 UI 线程，否则 Avalonia 绑定不刷新甚至跨线程异常，
+            // 用户看到的就是「点了微软登录没反应」。
             var sub = _accounts.StartMicrosoftDeviceCodeFlowAsync().Subscribe(
-                state => HandleState(state, logger),
-                ex =>
+                state => OnUi(() => HandleState(state, logger)),
+                ex => OnUi(() =>
                 {
                     IsLogging = false;
                     StatusText = "登录失败：" + ex.Message;
                     logger?.Invoke($"微软登录失败：{ex.Message}");
+                    CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<NotifyService>()
+                        ?.Error("微软登录失败：" + ex.Message);
                     Raise();
-                },
-                () =>
+                }),
+                () => OnUi(() =>
                 {
                     if (IsLogging)
                     {
@@ -77,7 +92,7 @@ public sealed class MicrosoftLoginService : IDisposable
                         StatusText = "登录流程已结束";
                         Raise();
                     }
-                });
+                }));
             _subscription.Add(sub);
         }
         catch (Exception ex)
@@ -91,8 +106,10 @@ public sealed class MicrosoftLoginService : IDisposable
 
     private async void HandleState(DeviceFlowState state, Action<string>? log)
     {
-        switch (state)
+        try
         {
+            switch (state)
+            {
             case DeviceFlowAwaitUser awaitUser:
                 UserCode = awaitUser.UserCode;
                 VerificationUri = awaitUser.VerificationUri;
@@ -114,6 +131,8 @@ public sealed class MicrosoftLoginService : IDisposable
                     CurrentAccountName = succeeded.Account.GetDisplayName();
                     StatusText = $"登录成功：{CurrentAccountName}";
                     log?.Invoke($"微软账号登录成功：{CurrentAccountName}");
+                    CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<NotifyService>()
+                        ?.Success($"已登录微软账号：{CurrentAccountName}");
                 }
                 catch (Exception ex)
                 {
@@ -140,8 +159,17 @@ public sealed class MicrosoftLoginService : IDisposable
             default:
                 StatusText = "登录状态：" + state.GetType().Name;
                 break;
+            }
+            Raise();
         }
-        Raise();
+        catch (Exception ex)
+        {
+            // async void 里的异常不能漏出去，否则会直接带走进程
+            IsLogging = false;
+            StatusText = "登录过程出错：" + ex.Message;
+            log?.Invoke($"微软登录状态处理失败：{ex.Message}");
+            Raise();
+        }
     }
 
     private void Raise() => StateChanged?.Invoke();

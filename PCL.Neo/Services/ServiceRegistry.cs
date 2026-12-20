@@ -52,6 +52,8 @@ public static class ServiceRegistry
         s.AddSingleton<LauncherSettings>();
         s.AddSingleton<LogService>();
         s.AddSingleton<DownloadManager>();
+        s.AddSingleton<NotifyService>();
+        s.AddSingleton<O4DialogService>();
     }
 
     /// <summary>功能小服务：一类职责一个服务，彼此独立，便于单独替换/测试。</summary>

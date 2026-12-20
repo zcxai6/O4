@@ -68,11 +68,15 @@
                             Foreground="{DynamicResource ColorBrushGray3}"
                             Text="离线登录" />
                     </StackPanel>
-                    <TextBlock
+                    <!--  切换账号必须是可点击控件：原先只是 TextBlock，
+                          没有绑定 SwitchAccountCommand，界面上「点不动」就是这个原因。  -->
+                    <controls:MyButton
                         Grid.Column="2"
+                        Width="82"
+                        Height="28"
                         VerticalAlignment="Center"
                         FontSize="{DynamicResource FontSize12}"
-                        Foreground="{DynamicResource ColorBrush3}"
+                        Command="{Binding SwitchAccountCommand}"
                         Text="切换账号" />
                 </Grid>
             </Border>

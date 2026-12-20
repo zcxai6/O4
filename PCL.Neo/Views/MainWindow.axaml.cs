@@ -150,6 +150,13 @@ public partial class MainWindow : Window
         WeakReferenceMessenger.Default.Register<LaunchOverlayMessage>(this,
             static (r, m) => ((MainWindow)r).ApplyLaunchOverlay(m));
 
+        // 通知与弹窗系统：把呈现层交给主体服务（PCL 风格左下角横幅 + 模态卡片）
+        Loaded += (_, _) =>
+        {
+            Ioc.Default.GetService<NotifyService>()?.Attach(NotifyLayer);
+            Ioc.Default.GetService<O4DialogService>()?.Attach(DialogLayer);
+        };
+
         // 取消订阅导航事件
         Unloaded += (_, _) =>
         {
@@ -162,21 +169,13 @@ public partial class MainWindow : Window
     {
         if (m.Kind == LaunchOverlayKind.Error)
         {
-            // 崩溃分析：用错误态展示原因和建议，同时给出「查看日志 / 关闭」。
-            // 没有拿到分析文本时退回旧行为（直接打开日志后关闭弹窗）。
-            if (string.IsNullOrWhiteSpace(m.CrashAnalysis))
-            {
-                HideLaunchOverlay();
-                OpenLaunchLogFile();
-                return;
-            }
-
-            PanMsg.IsVisible = true;
-            LaunchOverlayLoading.State = MyLoading.LoadingState.Error;
-            LaunchOverlayLoading.TextError = "游戏异常退出";
-            CrashAnalysisText.Text = m.CrashAnalysis;
-            CrashAnalysisViewer.IsVisible = true;
-            CrashActionBar.IsVisible = true;
+            HideLaunchOverlay();
+            // 用 PCL 风格模态弹窗展示崩溃分析结果，替代原来那个简陋的启动遮罩弹窗
+            var text = string.IsNullOrWhiteSpace(m.CrashAnalysis)
+                ? "游戏异常退出，未能分析出具体原因。可查看运行日志定位问题。"
+                : m.CrashAnalysis;
+            Ioc.Default.GetService<NotifyService>()?.Error("游戏异常退出，已生成分析结果");
+            _ = ShowCrashDialogAsync(text);
             return;
         }
         if (m.Kind == LaunchOverlayKind.Hidden)
@@ -186,17 +185,21 @@ public partial class MainWindow : Window
         }
 
         PanMsg.IsVisible = true;
-        CrashAnalysisViewer.IsVisible = false;
-        CrashActionBar.IsVisible = false;
         LaunchOverlayLoading.State = MyLoading.LoadingState.Loading;
         LaunchOverlayLoading.TextLoading = string.IsNullOrWhiteSpace(m.Text) ? "正在启动游戏…" : m.Text;
     }
 
     private void HideLaunchOverlay() => PanMsg.IsVisible = false;
 
-    private void CrashOpenLog_Click(object? sender, RoutedEventArgs e) => OpenLaunchLogFile();
-
-    private void CrashClose_Click(object? sender, RoutedEventArgs e) => HideLaunchOverlay();
+    /// <summary>崩溃分析结果用统一弹窗系统呈现（PCL 风格卡片）。</summary>
+    private static async Task ShowCrashDialogAsync(string text)
+    {
+        var dialogs = Ioc.Default.GetService<O4DialogService>();
+        if (dialogs is null) { OpenLaunchLogFile(); return; }
+        var choice = await dialogs.ShowAsync(new DialogRequest(
+            "Minecraft 出现错误", text, ["查看日志", "关闭"], IsWarn: true));
+        if (choice == "查看日志") OpenLaunchLogFile();
+    }
 
     private static void OpenLaunchLogFile()
     {

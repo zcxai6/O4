@@ -38,6 +38,7 @@ public partial class SetupSubViewModel : ViewModelBase
     private readonly DownloadManager _downloads;
     private readonly DebugBridgeService _debugBridge;
     private readonly MicrosoftLoginService _msLogin;
+    private readonly NotifyService _notify;
     private readonly GameBackend _backend = new();
 
     /// <summary>缓存 Settings.PropertyChanged 的处理器，便于 Dispose 时精准解绑（匿名方法无法直接 -=）。</summary>
@@ -63,6 +64,8 @@ public partial class SetupSubViewModel : ViewModelBase
     public string MsLoginStatus => _msLogin.StatusText;
     public bool MsIsLogging => _msLogin.IsLogging;
     public bool MsHasUserCode => !string.IsNullOrWhiteSpace(_msLogin.UserCode);
+    /// <summary>有状态文本就一直显示状态卡（含失败原因），不再随 IsLogging 一起消失。</summary>
+    public bool MsHasStatus => _msLogin.HasStatus;
 
     private void OnMsLoginStateChanged()
     {
@@ -72,6 +75,7 @@ public partial class SetupSubViewModel : ViewModelBase
         OnPropertyChanged(nameof(MsLoginStatus));
         OnPropertyChanged(nameof(MsIsLogging));
         OnPropertyChanged(nameof(MsHasUserCode));
+        OnPropertyChanged(nameof(MsHasStatus));
     }
 
     [RelayCommand]
@@ -103,7 +107,7 @@ public partial class SetupSubViewModel : ViewModelBase
 
     public SetupSubViewModel(SetupSession session, LauncherSettings settings, StorageService storage,
         LogService log, TaowaService taowa, DownloadManager downloads, DebugBridgeService debugBridge,
-        MicrosoftLoginService msLogin)
+        MicrosoftLoginService msLogin, NotifyService notify)
     {
         _session = session;
         Settings = settings;
@@ -113,6 +117,7 @@ public partial class SetupSubViewModel : ViewModelBase
         _downloads = downloads;
         _debugBridge = debugBridge;
         _msLogin = msLogin;
+        _notify = notify;
         _msLogin.StateChanged += OnMsLoginStateChanged;
         _ = _msLogin.RefreshCurrentAccountAsync();
         _panel = session.Category < 0 ? 0 : session.Category;
@@ -350,6 +355,8 @@ public partial class SetupSubViewModel : ViewModelBase
         var result = await UpdateCheckService.CheckAsync();
         UpdateStatus = result.Message;
         _log.Info($"检查更新：{result.Message}");
+        if (result.HasUpdate) _notify.Warning($"发现新版本 {result.LatestVersion}");
+        else _notify.Success("已是最新版本");
     }
 
     [RelayCommand]
@@ -374,9 +381,12 @@ public partial class SetupSubViewModel : ViewModelBase
     private async Task CopyFeedbackInfoAsync()
     {
         var text = FeedbackService.EnvironmentInfo() + "\n最近日志：\n" + FeedbackService.RecentLogText();
-        FeedbackStatus = await FeedbackService.CopyToClipboardAsync(text)
+        var copied = await FeedbackService.CopyToClipboardAsync(text);
+        FeedbackStatus = copied
             ? "环境信息与最近日志已复制到剪贴板。"
             : "复制失败，可改用「打开日志文件」手动复制。";
+        if (copied) _notify.Success("环境信息与日志已复制");
+        else _notify.Error("复制失败，请手动打开日志");
     }
 
     [RelayCommand]
