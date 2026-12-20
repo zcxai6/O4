@@ -66,7 +66,7 @@
 
             <Style Selector="^:checked">
                 <Setter Property="Foreground" Value="{DynamicResource ColorBrush3}" />
-                <Setter Property="Background" Value="{DynamicResource ColorBrushWhite}" />
+                <Setter Property="Background" Value="Transparent" />
             </Style>
         </Style>
 

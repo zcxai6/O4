@@ -27,7 +27,7 @@ namespace PCL.Neo.Views;
 public partial class MainWindow : Window
 {
     /// <summary>页面切换动画时长（PCL 的切换是短促淡入，不宜过长）。</summary>
-    private static readonly TimeSpan NavAnimationDuration = TimeSpan.FromMilliseconds(240);
+    private static readonly TimeSpan NavAnimationDuration = TimeSpan.FromMilliseconds(160);
 
     /// <summary>
     /// 页面切换过渡：只用纯淡入淡出（Avalonia 12 原生 API）。
@@ -155,6 +155,8 @@ public partial class MainWindow : Window
         {
             Ioc.Default.GetService<NotifyService>()?.Attach(NotifyLayer);
             Ioc.Default.GetService<O4DialogService>()?.Attach(DialogLayer);
+            Avalonia.Threading.Dispatcher.UIThread.Post(MoveNavCapsule,
+                Avalonia.Threading.DispatcherPriority.Loaded);
         };
 
         // 取消订阅导航事件
@@ -437,19 +439,28 @@ public partial class MainWindow : Window
         // DoubleTransition 让宽度弹性过渡（不瞬间跳变），无需锁死 300 留白。
         LeftColumnHost.Width = PageService.LeftWidthFor(e.NewMainViewModel);
 
-        // 果冻交错入场：等新页面视觉树挂好、布局稳定后再播（Loaded 而非 Render，
-        // 避免在左栏宽度过渡的中间帧取到还在变化的右栏几何）。
-        // 右栏只播 Opacity：左栏宽度 0.42s 果冻过渡期间右栏宽度持续变化，
-        // 此时叠 Offset 动画会偶发出现「下载页整体左移一点被遮挡」，
-        // 这是时序竞态（有时出现有时不出现）的根因。
-        if (IsAnimationEnabled)
-        {
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-            {
-                JellyEntrance.Play(LeftNavigationControl);
-                JellyEntrance.Play(RightNavigationControl, allowOffset: false);
-            }, Avalonia.Threading.DispatcherPriority.Loaded);
-        }
+        // 参照 PCL 原生录屏：页面切换只有 160ms 的纯交叉淡化，没有逐项错开入场、
+        // 没有果冻过冲。交错入场与宽度过渡叠加正是「半截卡片 / 文字滞后 / 偶发左移」的来源。
+        Avalonia.Threading.Dispatcher.UIThread.Post(MoveNavCapsule,
+            Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>PCL 标志性的顶栏白色胶囊滑块：滑到当前选中标签下方，宽度跟随标签。</summary>
+    private void MoveNavCapsule()
+    {
+        if (!IsAnimationEnabled) { NavCapsule.Opacity = 0; return; }
+        Control[] buttons = [BtnTitleSelect0, BtnTitleSelect1, BtnTitleSelect2, BtnTitleSelect3, BtnTitleSelect4];
+        Control? target = null;
+        foreach (var b in buttons)
+            if (b is MyRadioButton { IsChecked: true }) { target = b; break; }
+        if (target is null) { NavCapsule.Opacity = 0; return; }
+
+        var p = target.TranslatePoint(new Point(0, 0), PanTitleSelect);
+        if (p is null) return;
+        NavCapsule.Width = Math.Max(48, target.Bounds.Width - 4);
+        ((Avalonia.Media.TranslateTransform)NavCapsule.RenderTransform!).X =
+            p.Value.X + target.Bounds.Width / 2 - PanTitleSelect.Bounds.Width / 2;
+        NavCapsule.Opacity = 1;
     }
 
     /// <summary>
@@ -513,28 +524,15 @@ public partial class MainWindow : Window
         var mainWindowCompositionVisual = ElementComposition.GetElementVisual(GridRoot)!;
         var compositor = mainWindowCompositionVisual.Compositor;
 
+        // 参照 PCL：窗口入场只做 180ms 淡入，不加 60px 上移 / 旋转过冲
         var opacityFrameAnimation = compositor.CreateScalarKeyFrameAnimation();
-        opacityFrameAnimation.Duration = TimeSpan.FromMilliseconds(250);
+        opacityFrameAnimation.Duration = TimeSpan.FromMilliseconds(180);
         opacityFrameAnimation.InsertKeyFrame(0f, 0f, new CubicEaseOut());
         opacityFrameAnimation.InsertKeyFrame(1f, 1f, new CubicEaseOut());
         opacityFrameAnimation.Target = "Opacity";
 
-        var rotateTransformAngleAnimation = compositor.CreateScalarKeyFrameAnimation();
-        rotateTransformAngleAnimation.Duration = TimeSpan.FromMilliseconds(500);
-        rotateTransformAngleAnimation.InsertKeyFrame(0f, -0.06f, new MyBackEaseOut(EasePower.Weak));
-        rotateTransformAngleAnimation.InsertKeyFrame(1f, 0f, new MyBackEaseOut(EasePower.Weak));
-        rotateTransformAngleAnimation.Target = "RotationAngle";
-
-        var translateTransformYAnimation = compositor.CreateVector3KeyFrameAnimation();
-        translateTransformYAnimation.Duration = TimeSpan.FromMilliseconds(600);
-        translateTransformYAnimation.InsertKeyFrame(0f, new Vector3(0f, 60f, 0f), new MyBackEaseOut(EasePower.Weak));
-        translateTransformYAnimation.InsertKeyFrame(1f, new Vector3(0f, 0f, 0f), new MyBackEaseOut(EasePower.Weak));
-        translateTransformYAnimation.Target = "Offset";
-
         var animationGroup = compositor.CreateAnimationGroup();
         animationGroup.Add(opacityFrameAnimation);
-        animationGroup.Add(rotateTransformAngleAnimation);
-        animationGroup.Add(translateTransformYAnimation);
 
         var size = mainWindowCompositionVisual.Size;
         mainWindowCompositionVisual.CenterPoint = new Vector3D((float)size.X / 2, (float)size.Y / 2,

@@ -170,6 +170,34 @@
                         Name="NavBackgroundBorder"
                         ZIndex="2">
                         <Grid>
+                            <!--  PCL 标志性的白色胶囊滑块：切换顶栏时滑到选中项下方，160ms 缓出  -->
+                            <Border
+                                Name="NavCapsule"
+                                Width="76"
+                                Height="27"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Background="White"
+                                CornerRadius="13.5"
+                                IsHitTestVisible="False"
+                                Opacity="0"
+                                ZIndex="0">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Width" Duration="0:0:0.16" />
+                                        <DoubleTransition Property="Opacity" Duration="0:0:0.16" />
+                                    </Transitions>
+                                </Border.Transitions>
+                                <Border.RenderTransform>
+                                    <TranslateTransform X="0">
+                                        <TranslateTransform.Transitions>
+                                            <Transitions>
+                                                <DoubleTransition Property="X" Duration="0:0:0.16" />
+                                            </Transitions>
+                                        </TranslateTransform.Transitions>
+                                    </TranslateTransform>
+                                </Border.RenderTransform>
+                            </Border>
                             <!--  枫叶贴图已移除：顶栏为纯色蓝，不再叠任何背景图  -->
                             <!--  顶栏只保留「PCL 描边 logo + 白底蓝字 O4 方块」两个标识。
                                   原来这里还有一个白色 O4 文字，与方块重复，已删除；
@@ -179,7 +207,8 @@
                                 HorizontalAlignment="Center"
                                 Name="PanTitleSelect"
                                 Orientation="Horizontal"
-                                VerticalAlignment="Center">
+                                VerticalAlignment="Center"
+                                ZIndex="1">
                                 <pc:MyRadioButton
                                     Click="OnNavClick"
                                     IsChecked="{Binding IsNavBtn1Checked}"
@@ -255,8 +284,7 @@
                                 <Transitions>
                                     <DoubleTransition
                                         Property="Width"
-                                        Duration="0:0:0.42"
-                                        Easing="{StaticResource JellyEase}" />
+                                        Duration="0:0:0.18" />
                                 </Transitions>
                             </Border.Transitions>
                             <Grid>
@@ -315,7 +343,7 @@
         </Border>
 
         <!-- 左下角横幅通知层（PCL 风格绿/红小横幅） -->
-        <Panel
+        <StackPanel
             Name="NotifyLayer"
             Margin="20,0,0,20"
             HorizontalAlignment="Left"

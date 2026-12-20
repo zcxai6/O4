@@ -166,6 +166,14 @@ public sealed class WindowDebugBridge : IDisposable
                     sb1.Append('}');
                     return sb1.ToString();
                 }
+                case "/capsule":
+                {
+                    var cap = win.FindControl<Control>("NavCapsule");
+                    if (cap is null) return "{\"ok\":false,\"error\":\"no capsule\"}";
+                    var x = (cap.RenderTransform as Avalonia.Media.TranslateTransform)?.X ?? -999;
+                    return "{\"ok\":true,\"opacity\":" + Num(cap.Opacity) + ",\"width\":" + Num(cap.Width)
+                           + ",\"x\":" + Num(x) + "}";
+                }
                 case "/nav":
                 {
                     // 诊断：切到指定主页面 tag=1首页 2下载 3联机 4设置 5更多
@@ -263,6 +271,20 @@ public sealed class WindowDebugBridge : IDisposable
                     }
                     sb0.Append("]}");
                     return sb0.ToString();
+                }
+                case "/notify":
+                {
+                    if (method == "GET")
+                        return CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<NotifyService>()
+                            ?.DebugState() ?? "{\"ok\":false,\"error\":\"NotifyService 未注册\"}";
+                    var d = Parse(body);
+                    var kindName = d.TryGetValue("kind", out var k) ? k.ToString() : "Error";
+                    if (!Enum.TryParse<NotifyKind>(kindName, true, out var kind))
+                        return "{\"ok\":false,\"error\":\"无效 kind\"}";
+                    var text = d.TryGetValue("text", out var t) ? t.ToString() : "调试通知";
+                    CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<NotifyService>()
+                        ?.Show(text, kind);
+                    return "{\"ok\":true,\"kind\":\"" + Esc(kind.ToString()) + "\"}";
                 }
                 case "/drag":
                 {

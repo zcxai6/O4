@@ -388,7 +388,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                     <controls:MyLoading
-                        Height="170"
+                        Height="120"
                         IsVisible="{Binding ShowResourceLoading}"
                         State="{Binding ResourceLoadingState}"
                         TextError="{Binding ResourceLoadingText}"

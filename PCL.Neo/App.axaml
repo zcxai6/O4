@@ -4,7 +4,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:local="using:PCL.Neo"
     xmlns:utils="using:PCL.Neo.Utils"
-    xmlns:easings="using:PCL.Neo.Animations.Easings"
     xmlns:suki="clr-namespace:SukiUI;assembly=SukiUI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.DataTemplates>
@@ -14,9 +13,6 @@
     <Application.Resources>
         <ResourceDictionary>
             <utils:BoolToOnlineStatusConverter x:Key="BoolToOnlineStatusConverter" />
-            <!-- 左栏宽度过渡用的果冻回弹曲线（带轻微过冲），与切页弹入观感一致 -->
-            <easings:MyBackEaseOut x:Key="JellyEase" />
-
             <!--
                 3(b) 全局字号表：所有页面用 {DynamicResource FontSizeN} 引用，不再写死数值。
                 ThemeHelper.ApplyCustomization 会按「设置 → 界面 → 字体大小」的缩放系数

@@ -6,7 +6,6 @@ using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 using Avalonia.Threading;
 
 namespace PCL.Neo.Services;
@@ -45,6 +44,28 @@ public sealed class NotifyService
     public void Error(string text) => Show(text, NotifyKind.Error);
     public void Warning(string text) => Show(text, NotifyKind.Warning);
     public void Info(string text) => Show(text, NotifyKind.Info);
+
+    /// <summary>调试桥用：读当前横幅的不透明度、位移、颜色与实际尺寸，验证是否真的可见。</summary>
+    public string DebugState()
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var sb = new System.Text.StringBuilder();
+        sb.Append("{\"ok\":true,\"layer\":").Append(_layer is null ? "null" : "\"" + _layer.GetType().Name + "\"")
+          .Append(",\"count\":").Append(_active.Count).Append(",\"banners\":[");
+        for (var i = 0; i < _active.Count; i++)
+        {
+            var b = _active[i];
+            var x = (b.RenderTransform as TranslateTransform)?.X ?? -999;
+            var color = (b.Background as SolidColorBrush)?.Color.ToString() ?? "";
+            if (i > 0) sb.Append(',');
+            sb.Append("{\"opacity\":").Append(b.Opacity.ToString("F2", inv))
+              .Append(",\"x\":").Append(x.ToString("F1", inv))
+              .Append(",\"color\":\"").Append(color).Append("\"")
+              .Append(",\"bounds\":\"").Append(b.Bounds.Width.ToString("F0", inv)).Append('x')
+              .Append(b.Bounds.Height.ToString("F0", inv)).Append("\"}");
+        }
+        return sb.Append("]}").ToString();
+    }
 
     public void Show(string text, NotifyKind kind)
     {
@@ -95,9 +116,20 @@ public sealed class NotifyService
             Opacity = 0,
             RenderTransform = new TranslateTransform(-360, 0)
         };
+        // 用属性过渡而不是 Animation.RunAsync(transform)：后者在 Avalonia 12 会把
+        // 目标强转 Visual，TranslateTransform 不是 Visual，直接抛 InvalidCastException，
+        // 横幅就永远停在 Opacity=0 / X=-360 —— 用户看到的就是「压根没有通知」。
+        banner.Transitions = new Transitions
+        {
+            new DoubleTransition { Property = Visual.OpacityProperty, Duration = SlideDuration, Easing = new CubicEaseOut() }
+        };
+        ((TranslateTransform)banner.RenderTransform).Transitions = new Transitions
+        {
+            new DoubleTransition { Property = TranslateTransform.XProperty, Duration = SlideDuration, Easing = new CubicEaseOut() }
+        };
 
-        // 多条并存时，旧的往上让位（新条插到最前，视觉上从下往上堆）
-        layer.Children.Insert(0, banner);
+        // 多条并存时从下往上堆（新条在最下）
+        layer.Children.Add(banner);
         _active.Add(banner);
         while (_active.Count > 4)
         {
@@ -123,38 +155,15 @@ public sealed class NotifyService
         });
     }
 
+    private static readonly TimeSpan SlideDuration = TimeSpan.FromMilliseconds(240);
+
+    /// <summary>直接改属性值触发 Transitions，回调在过渡时长后执行。</summary>
     private static void Animate(Border banner, int durationMs, double targetX, double targetOpacity, Action? onDone)
     {
         var transform = (TranslateTransform)banner.RenderTransform!;
-        var duration = TimeSpan.FromMilliseconds(durationMs);
-        var easing = new CubicEaseOut();
-
-        // X 动画必须跑在 TranslateTransform 本身上（Animatable），
-        // 跑在 Banner（Control）上属性系统找不到 Transform 的属性，动画会静默失效。
-        var move = new Animation
-        {
-            Duration = duration,
-            Easing = easing,
-            Children =
-            {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(TranslateTransform.XProperty, transform.X) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(TranslateTransform.XProperty, targetX) } }
-            }
-        };
-        var fade = new Animation
-        {
-            Duration = duration,
-            Easing = easing,
-            Children =
-            {
-                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(Visual.OpacityProperty, banner.Opacity) } },
-                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(Visual.OpacityProperty, targetOpacity) } }
-            }
-        };
-
-        var moveTask = move.RunAsync(transform);
-        var fadeTask = fade.RunAsync(banner);
-        _ = System.Threading.Tasks.Task.WhenAll(moveTask, fadeTask).ContinueWith(_ =>
-            Dispatcher.UIThread.Post(() => onDone?.Invoke()));
+        banner.Opacity = targetOpacity;
+        transform.X = targetX;
+        if (onDone is not null)
+            DispatcherTimer.RunOnce(() => onDone(), TimeSpan.FromMilliseconds(durationMs));
     }
 }
