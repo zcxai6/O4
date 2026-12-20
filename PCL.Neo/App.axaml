@@ -1,0 +1,57 @@
+<Application
+    RequestedThemeVariant="Light"
+    x:Class="PCL.Neo.App"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:local="using:PCL.Neo"
+    xmlns:utils="using:PCL.Neo.Utils"
+    xmlns:converters="using:PCL.Neo.Converters"
+    xmlns:easings="using:PCL.Neo.Animations.Easings"
+    xmlns:suki="clr-namespace:SukiUI;assembly=SukiUI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <utils:BoolToOnlineStatusConverter x:Key="BoolToOnlineStatusConverter" />
+            <converters:BoolToOpacityConverter x:Key="BoolToOpacityConverter" />
+            <!-- 左栏宽度过渡用的果冻回弹曲线（带轻微过冲），与切页弹入观感一致 -->
+            <easings:MyBackEaseOut x:Key="JellyEase" />
+
+            <!--
+                3(b) 全局字号表：所有页面用 {DynamicResource FontSizeN} 引用，不再写死数值。
+                ThemeHelper.ApplyCustomization 会按「设置 → 界面 → 字体大小」的缩放系数
+                统一改写这些资源，改一次全应用即时生效。默认值 = 原始像素值（缩放 1.0）。
+            -->
+            <x:Double x:Key="FontSize10">10</x:Double>
+            <x:Double x:Key="FontSize11">11</x:Double>
+            <x:Double x:Key="FontSize12">12</x:Double>
+            <x:Double x:Key="FontSize13">13</x:Double>
+            <x:Double x:Key="FontSize14">14</x:Double>
+            <x:Double x:Key="FontSize15">15</x:Double>
+            <x:Double x:Key="FontSize16">16</x:Double>
+            <x:Double x:Key="FontSize17">17</x:Double>
+            <x:Double x:Key="FontSize23">23</x:Double>
+
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://PCL.Neo/Assets/Language/zh-CN.axaml" />
+                <ResourceInclude Source="avares://PCL.Neo/Colors.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <FontFamily x:Key="Pcl2English">avares://PCL.Neo/Assets/Font.ttf#PCL English</FontFamily>
+
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <suki:SukiTheme />
+
+        <StyleInclude Source="avares://PCL.Neo/Styles/MyControlStyles.axaml" />
+        <StyleInclude Source="avares://PCL.Neo/Styles/CustomStyles.axaml" />
+        <StyleInclude Source="avares://PCL.Neo/Styles/Icons.axaml" />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+
+    </Application.Styles>
+</Application>

@@ -1,0 +1,390 @@
+[ocr] Summary: 7 file(s) reviewed, 26 comment(s), ~2893304 token(s) used (input: ~2763005, output: ~130299), cache(read: ~2611200, write: ~0), 9m19s elapsed
+[ocr] Session: a445a228-b430-4c3f-be19-4d79037009db
+Review complete: 26 finding(s) across 7 selected item(s).
+
+─── PCL.Neo/Services/TaowaService.cs:98-98 ───
+[security · high] The user-entered join code only gets `Trim()`ed and is later interpolated into a
+single command-line string (`--network-name taowa-{RoomCode} --network-secret {RoomCode} --ip ...`).
+A value like `ABC --network-secret x` or one containing spaces will be parsed by the core as extra
+arguments and can override the name/secret/IP (argument injection). The view's TextBox has no
+`MaxLength`/validation either. Validate the code against a strict pattern (e.g.
+`^[A-Za-z0-9]{1,32}$`) and, more robustly, pass arguments via
+`ProcessStartInfo.ArgumentList.Add(...)` instead of a concatenated `Arguments` string so each value
+stays a single argument.
+
+
+
+─── PCL.Neo/Services/TaowaService.cs:189-189 ───
+[security · high] The room code doubles as the EasyTier `--network-secret`, but it is generated with
+non-cryptographic `System.Random` from a 32-char alphabet at length 6 (~30 bits) and passed in
+plaintext on the command line. That is weak for an authentication secret (guessable, and visible to
+anyone who can read another local user's command line). Use `RandomNumberGenerator.GetInt32` and a
+longer code, or derive a separate high-entropy secret instead of reusing the share code verbatim.
+
+-         var buf = new char[6];
++         var buf = new char[12];
+
+
+─── PCL.Neo/Services/TaowaService.cs:229-233 ───
+[bug · high] Two problems in this handler:
+1. `State` is never reset when the core exits, so after the process dies (or fails immediately after
+`StartCore` because of bad args/permissions) the UI keeps showing `Connected` / "朋友可以直接进你的世界" while
+no tunnel exists.
+2. `StopCore()` calls `Kill()` then `Dispose()` immediately; the `Exited` callback can run after
+disposal, and reading `p.ExitCode` on a disposed `Process` throws `InvalidOperationException`. That
+exception escapes on a thread-pool callback and can terminate the process.
+
+Guard the exit-code read and transition to `Error`/`Idle` (marshalled to the UI thread) here.
+
+          p.Exited += (_, _) =>
+          {
+-             _coreLog.AppendLine($"[exit] 核心已退出，代码 {p.ExitCode}");
++             int code;
++             try { code = p.ExitCode; } catch { code = -1; }
++             _coreLog.AppendLine($"[exit] 核心已退出，代码 {code}");
++             State = string.IsNullOrWhiteSpace(CorePath) ? TaowaState.NotConfigured : TaowaState.Error;
++             StatusText = "联机程序已经断开，请重新创建或加入房间。";
+              Changed?.Invoke();
+          };
+
+
+─── PCL.Neo/Services/TaowaService.cs:29-29 ───
+[bug · medium] `StringBuilder` is not thread-safe, yet `_coreLog` is appended from the stdout/stderr
+callback threads and the `Exited` callback while `StartCore`/`Leave` call `Clear()` on the UI thread
+and `CoreLog` may call `ToString()`. Concurrent append+clear can corrupt the buffer or throw on a
+background thread. Guard all access with a lock (or use a thread-safe concurrent queue), and
+consider capping the log length since it grows unbounded for the whole session (the property is
+currently never read by the UI either).
+
+
+
+─── PCL.Neo/Services/TaowaService.cs:44-44 ───
+[performance · medium] `CorePath` is a property that performs up to ~9 `File.Exists` probes plus a
+full `PATH` scan on every access, and it is read from the UI thread in `Initialize`, `CreateRoom`,
+`JoinRoom` (twice), `StartCore` and `Leave`. Resolve it once at startup and cache the result. Also
+note that executing the first `taowa`/`easytier-core` found on `PATH` is susceptible to PATH
+hijacking, and no `WorkingDirectory` is set, so the core inherits the launcher's CWD for its writes.
+
+
+
+─── PCL.Neo/Services/TaowaService.cs:198-198 ───
+[bug · medium] Each peer generates an independent random `10.x.x.x` address and forces it as `--ip
+{VirtualIp}/24`. Two clients in the same room will usually end up on different `/24` subnets (or
+collide), which breaks L3 reachability, and the address shown in the "高级" panel is explicitly fake
+("纯展示用"). Either let the core assign addresses (drop `--ip`), or derive a room-wide subnet
+deterministically so all peers share the same `/24`, and display the address actually reported by
+the core.
+
+
+
+─── PCL.Neo/ViewModels/Online/OnlineSubViewModel.cs:69-69 ───
+[bug · medium] With `TaowaKeepAlive` defaulting to `true`, this means the spawned core process is
+never killed by this VM. `TaowaService` is a DI singleton that does not implement `IDisposable` and
+nothing hooks the application lifetime (`ShutdownRequested`/`Exit`/`ProcessExit`), so on normal
+launcher shutdown the child process is left orphaned and keeps the virtual adapter/room alive. Add a
+shutdown hook (dispose the service and `Kill()` the process) so keep-alive only spans page
+navigation, not application exit.
+
+
+
+─── PCL.Neo/ViewModels/Online/OnlineSubViewModel.cs:24-24 ───
+[bug · low] The initial source value is `TaowaState.NotConfigured` while `TaowaIsNotConfigured`
+defaults to `false`. `SyncTaowa()` assigns `TaowaState = _taowa.State`; when the core is missing
+this is an equal-value assignment, so `SetProperty` skips `OnTaowaStateChanged` and
+`TaowaIsNotConfigured` stays `false` forever — the "未就绪" state never gets the red `status-bad`
+styling. Initialize the flag to `true`, or better make `TaowaIsConnected`/`TaowaIsNotConfigured`
+computed properties over `TaowaState` and raise `PropertyChanged` for them in `OnTaowaStateChanged`.
+
+-     [ObservableProperty] private bool _taowaIsNotConfigured;
++     [ObservableProperty] private bool _taowaIsNotConfigured = true;
+
+
+─── PCL.Neo/ViewModels/Online/OnlineViewModel.cs:11-15 ───
+[maintainability · low] These members (`Id`, `IsHeader`, `IsGroupEnd`, and the `foreach` in
+`Select`) are leftovers from the removed multi-tab design: the collection has exactly one element
+and the view only binds `IsSelected`, `Interactive`, `Icon` and `Title`
+(`Id`/`IsHeader`/`IsGroupEnd` have no bindings). Removing them (and simplifying `Select` to a direct
+assignment) avoids implying behaviour that no longer exists.
+
+-     public int Id { get; init; }
+      public string Title { get; init; } = "";
+-     public Geometry Icon { get; init; } = PclIcons.Globe;
+-     public bool IsHeader { get; init; }
+-     public bool IsGroupEnd { get; init; }
++     public Geometry Icon { get; init; } = PclIcons.Taowa;
+
+
+─── PCL.Neo/Services/TaowaService.cs:24-24 ───
+[test · low] The new service has no tests despite containing security- and lifecycle-critical logic
+(room-code generation, join-code validation, `Connected` set only after a real handshake, state
+reset on core exit, `Leave()`/keep-alive cleanup). `PCL.Neo.Tests` already exists; add unit tests
+for `JoinRoom` input validation, `GenRoomCode`/`GenVirtualIp` invariants, and the state machine
+around `CreateRoom`/`Leave`.
+
+
+
+─── PCL.Neo/ViewModels/Setup/SetupSubViewModel.cs:365-371 ───
+[bug · high] A user's explicitly chosen Java path gets silently reset to "auto" here.
+`SyncSelectedJava()` maps "not found in the freshly probed list" to `SelectedJava = null`, and
+`OnSelectedJavaChanged` then writes that null back as `Settings.JavaPath = ""`. Two concrete
+triggers:
+1. `DetectJava()` calls `Javas.Clear()` first; the `ListBox SelectedItem="{Binding SelectedJava}"`
+is TwoWay, so clearing the list nulls the selection and wipes the setting before the new list is
+even populated.
+2. Any JDK whose `Executable` string differs from the saved path (symlink, re-detected path, probe
+missing that JDK) is also treated as "no selection".
+
+The guard field `_suppressJavaWriteBack` was introduced exactly for this but is never assigned or
+read. Set it around `DetectJava()`/`SyncSelectedJava()`, and skip the write-back when it is set; if
+the saved path is not in the list, keep it and just show it as unselected.
+
+      private void SyncSelectedJava()
+      {
+          var path = Settings.JavaPath;
++         _suppressJavaWriteBack = true;
++         try
++         {
+-         SelectedJava = string.IsNullOrWhiteSpace(path)
++             SelectedJava = string.IsNullOrWhiteSpace(path)
+-             ? null
++                 ? null
+-             : Javas.FirstOrDefault(j => string.Equals(j.Executable, path, StringComparison.Ordinal));
++                 : Javas.FirstOrDefault(j => string.Equals(j.Executable, path, StringComparison.Ordinal));
++         }
++         finally
++         {
++             _suppressJavaWriteBack = false;
++         }
+      }
+
+
+─── PCL.Neo/ViewModels/Setup/SetupSubViewModel.cs:43-44 ───
+[bug · medium] `_javaDetecting` is declared with a comment describing a re-entrancy guard but is
+never read or written, so `DetectJava()` has no guard at all. `OnPanelChanged` fires `_ =
+DetectJava()` when panel 9 is shown while `DetectJavaCommand` is also bindable, so fast navigation
+or double-clicking「重新检测」starts overlapping probes that each `Javas.Clear()` and repopulate — list
+flicker, a bouncing `SelectedJava`, and (via the write-back path) a wiped `JavaPath`. Either use the
+field (`if (_javaDetecting) return;` + try/finally) or delete it.
+
+      /// <summary>正在探测 Java（防止连点「重新检测」并发跑好几次、互相清空列表）。</summary>
+      private bool _javaDetecting;
+
+
+─── PCL.Neo/Services/LauncherSettings.cs:124-125 ───
+[bug · medium] `Save()` is invoked from a `System.Threading.Timer` callback (thread-pool thread) and
+rewrites `settings.json` with a single `File.WriteAllText`. Two problems: (1) `_saveTimer.Dispose()`
+does not wait for an in-flight callback, so two `Save()` calls can overlap and interleave their
+writes, and a crash/power loss mid-write leaves a truncated file that `Load()` swallows and then
+repopulates with defaults; (2) nothing flushes the pending debounce at shutdown, so a change made
+within the 400 ms window (or `Stop()`, `EnableDebugBridge`, ... right before exit) is lost. Write to
+a temp file and move atomically, serialize the writes with a lock, and expose a flush that the app
+exit path can call.
+
+-             File.WriteAllText(ConfigFile,
+-                 JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
++             var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true });
++             lock (_saveLock)
++             {
++                 var tmp = ConfigFile + ".tmp";
++                 File.WriteAllText(tmp, json);
++                 File.Move(tmp, ConfigFile, overwrite: true);
++             }
+
+
+─── PCL.Neo/Services/LauncherSettings.cs:81-82 ───
+[bug · medium] Only `MaxConcurrentDownloads` is clamped on load; the memory values are taken
+verbatim. A hand-edited or corrupted `settings.json` with `MaxMemoryMb = 0` (or negative / absurdly
+large) is stored and later passed to the game launcher (`HomeViewModel` reads
+`_settings.MaxMemoryMb` into `GameBackend.Launch`), producing an unlaunchable instance with no
+validation feedback. `MinMemoryMb > MaxMemoryMb` is never cross-checked either.
+
+-             MaxMemoryMb = data.MaxMemoryMb;
+-             MinMemoryMb = data.MinMemoryMb;
++             MinMemoryMb = Math.Clamp(data.MinMemoryMb, 256, 65536);
++             MaxMemoryMb = Math.Clamp(data.MaxMemoryMb, MinMemoryMb, 65536);
+
+
+─── PCL.Neo/Services/LauncherSettings.cs:94-97 ───
+[bug · medium] When reading fails (corrupted JSON, transient IO error, locked file) the constructor
+completes with defaults and `_loading` is cleared, so the very next property change (including UI
+edits that were only intended to change one field) schedules a `Save()` that overwrites the user's
+existing `settings.json` with defaults — silent total settings loss. Consider keeping the original
+file (rename to `settings.json.bak`) and/or suppressing saving until the user explicitly changes
+something after a successful load.
+
+          catch (Exception ex)
+          {
+              Console.WriteLine($"[Settings] 读取失败：{ex.Message}");
++             try { File.Copy(ConfigFile, ConfigFile + ".bak", overwrite: true); } catch { }
+          }
+
+
+─── PCL.Neo/Services/DownloadManager.cs:184-188 ───
+[bug · medium] The class/`BackgroundDownload` docs claim progress/state are "由工作线程通过 UI 线程回写（见
+DownloadManager.Enqueue 的封装）", but neither `Enqueue` nor `RunAsync` does any marshalling — every
+write relies on the caller happening to run on the Avalonia UI thread and on the work delegate
+marshalling itself (`DownloadSubViewModel.MakeProgressSink`). Consequences: a delegate that sets
+`item.Progress`/`item.StatusText` directly from an HTTP callback thread raises `PropertyChanged` off
+the UI thread (Avalonia binding crashes), and `Items.Insert`/`Remove` from a background thread would
+throw while another thread enumerates. Also, `Cancel()` reads `_cts` under `_lock` but calls
+`cts.Cancel()` after the lock, so it can hit a source already disposed by the `using var cts` below
+and throw `ObjectDisposedException` out of a UI command.
+
+Suggest marshalling inside the manager (e.g. `Dispatcher.UIThread.Post` when `!CheckAccess()` for
+state/progress updates and collection mutations) or, at minimum, correcting the doc to state the
+UI-thread requirement explicitly and wrapping `cts.Cancel()` in a try/catch for
+`ObjectDisposedException`.
+
+
+
+─── PCL.Neo/Services/DownloadManager.cs:215-220 ───
+[performance · low] Cancelling a Queued item only flips its state to `Cancelled`; the `PendingJob`
+(which captures the caller's delegate/closure, including the DownloadSubViewModel and all its
+captives) stays in `_pending`, and `Pump()` is not called here, so it is only dropped the next time
+something else triggers a pump. Repeated enqueue → cancel/remove cycles therefore accumulate dead
+entries and leak closure references. Draining right after cancel fixes it (`Pump()` will skip
+non-`Queued` entries and compact the queue), or remove the matching entry from `_pending` directly.
+
+      public void Remove(BackgroundDownload item)
+      {
+          if (item.State is BgDownloadState.Active or BgDownloadState.Queued)
+              item.Cancel();
+          Items.Remove(item);
++         Pump(); // 排掉 _pending 里已被取消的任务，避免闭包滞留
+      }
+
+
+─── PCL.Neo/ViewModels/Setup/SetupSubViewModel.cs:151-151 ───
+[bug · medium] "已开启" is derived purely from the setting, but `DebugBridgeService.Start()` is only
+called once at application launch; flipping this switch at runtime neither launches nor kills
+`pclmcp`, so the panel reports an open port while nothing is listening (and the user's "关闭" has no
+effect until restart). Inject the `DebugBridgeService` singleton and call `Start()`/`Stop()` on
+`EnableDebugBridge` changes (guarding re-entry, since `Start()` has no `_process != null` check), or
+reword to "下次启动生效".
+
+
+
+─── PCL.Neo/App.axaml.cs:72-72 ───
+[bug · medium] The debug bridge is started fire-and-forget with no teardown: there is no
+`Desktop.Exit` / `ShutdownRequested` handler anywhere in the project, so the spawned `pclmcp`
+process keeps running (and keeps port 7322 bound) after the launcher quits, and the debounced
+`LauncherSettings.Save()` pending in its 400 ms timer is never flushed. Since
+`DebugBridgeService.Start()` is fully synchronous and already catches its own exceptions, `Task.Run`
+buys nothing but ordering uncertainty; hold the service instance and hook the lifetime's exit to
+call `Stop()` (and `LauncherSettings.Save()`).
+
+-         Task.Run(Ioc.Default.GetRequiredService<DebugBridgeService>().Start);
++         var debugBridge = Ioc.Default.GetRequiredService<DebugBridgeService>();
++         Task.Run(debugBridge.Start);
++         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktopLifetime)
++             desktopLifetime.Exit += (_, _) =>
++             {
++                 debugBridge.Stop();
++                 Ioc.Default.GetRequiredService<LauncherSettings>().Save();
++             };
+
+
+─── PCL.Neo/Services/TaowaService.cs:101-102 ───
+[bug · high] The empty-code path flips `State` to `Error` without touching the already-running core.
+Concrete broken flow: user is `Connected` in room A → clicks 「加入朋友的房间」 with the textbox still empty
+(`TaowaJoinCode` defaults to `""` and the button is always enabled) → `State` becomes `Error`, so
+`OnlineSubViewModel.TaowaIsConnected` turns false and the 「离开房间」 button is hidden, while `_process`
+keeps running in room A. The UI now shows an error and offers no way to stop the tunnel (and with
+the default `TaowaKeepAlive = true`, leaving the page won't stop it either). Either leave `State`
+untouched and only surface the hint, or stop the core explicitly.
+
+-             State = TaowaState.Error;
++             // 已经在房间里时不要改状态：否则「离开房间」按钮会被隐藏，而核心进程仍在运行
+              StatusText = "请先输入朋友发来的房间号。";
++             if (State is not (TaowaState.Connected or TaowaState.Connecting)) State = TaowaState.Error;
+
+
+─── PCL.Neo/ViewModels/Online/OnlineSubViewModel.cs:55-59 ───
+[bug · medium] Neither command checks the current state, and `TaowaService.StartCore` always calls
+`StopCore()` first. So while connected, clicking 「创建房间」 (or 「加入朋友的房间」) silently kills the live
+tunnel, generates a brand-new room code and disconnects everyone in the old room — with no
+confirmation and no visual cue that the room changed. Gate the commands on `!TaowaIsConnected` (or
+ask the user to leave first).
+
+-     [RelayCommand]
++     [RelayCommand(CanExecute = nameof(CanOperateRoom))]
+      private void CreateRoom() => _taowa.CreateRoom();
+  
+-     [RelayCommand]
++     [RelayCommand(CanExecute = nameof(CanOperateRoom))]
+      private void JoinRoom() => _taowa.JoinRoom(TaowaJoinCode);
++ 
++     private bool CanOperateRoom() => !TaowaIsConnected;
+
+
+─── PCL.Neo/Services/TaowaService.cs:223-223 ───
+[performance · low] `_coreLog` is only cleared in `StartCore`/`Leave`. With the default
+`TaowaKeepAlive = true` the core can run for days while the singleton service keeps appending every
+stdout/stderr line, so the buffer grows without bound (and `CoreLog` is never exposed to a UI that
+could drain it). Cap the buffer (keep the last N lines) or stream lines to `LogService` instead of
+buffering indefinitely.
+
+
+
+─── PCL.Neo/Services/DownloadManager.cs:188-188 ───
+[bug · medium] `Pump()` only filters `Cancelled` items while they are still sitting in `_pending`.
+Once a job has been dequeued (`_running++`, added to `start`) but before `RunAsync` has attached its
+CTS, a concurrent `Cancel()`/`Remove()` finds a null CTS with `State == Queued`, marks the item
+`Cancelled`, and this line then unconditionally flips it back to `Active`. The result is that a task
+the user explicitly cancelled (or removed) still runs to completion, keeps writing files into the
+game directory, and its badge jumps back to 下载中. Since `Pump()` is documented as callable from
+"任务结束的后台线程", re-check the state after the CTS is attached, e.g. move the assignment inside the `try`
+and bail out first:
+```
+item.AttachCts(cts);
+try
+{
+    if (item.State != BgDownloadState.Queued) return; // 出队后已被取消 / 移除
+    item.State = BgDownloadState.Active;
+    ...
+```
+(the `finally` still releases the `_running` slot and re-pumps).
+
+
+
+─── PCL.Neo/Services/DownloadManager.cs:85-91 ───
+[bug · low] `_cts` is read under the lock but `cts.Cancel()` is called after the lock is released,
+while `RunAsync`'s `finally` detaches the CTS and its `using var cts` then disposes it. If
+`Cancel()` (from `CancelDownloadCommand` / `Remove()`) reads `_cts` just before `DetachCts()` and
+the source is disposed before the `Cancel()` call lands, `CancellationTokenSource.Cancel()` throws
+`ObjectDisposedException` on the UI thread and the command (which has no exception handling) crashes
+the launcher.
+
+          CancellationTokenSource? cts;
+          lock (_lock) cts = _cts;
+          if (cts is not null)
+          {
+-             cts.Cancel();
++             // RunAsync 结束时会在 finally 之后释放 CTS，这里可能与之并发
++             try { cts.Cancel(); } catch (ObjectDisposedException) { }
+              return;
+          }
+
+
+─── PCL.Neo/Services/LauncherSettings.cs:125-125 ───
+[performance · low] `Save()` runs on the thread-pool timer callback and constructs a brand-new
+`JsonSerializerOptions` for every write. System.Text.Json caches its contract/reflection metadata
+per options instance, so a fresh instance re-does that work on every save (and saves fire repeatedly
+while a slider is dragged, because each tick re-schedules the debounce). Hoist one static instance,
+e.g. `private static readonly JsonSerializerOptions JsonWriteOptions = new() { WriteIndented = true
+};`, and pass it here.
+
+-                 JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = true }));
++                 JsonSerializer.Serialize(data, JsonWriteOptions));
+
+
+─── PCL.Neo/Services/DownloadManager.cs:156-156 ───
+[test · low] The new concurrency-limited scheduler has no test coverage although `PCL.Neo.Tests`
+already references `PCL.Neo`: nothing exercises (a) `MaxConcurrentDownloads` actually bounding
+`_running`, (b) a queued item cancelled before it starts never running its delegate, (c) `Remove` of
+a running item releasing the slot, (d) the `Failed`/`Cancelled`/`Completed` state transitions and
+`Changed` broadcasts. `LauncherSettings`' constructor always loads the real user config file, so
+consider making the settings path injectable (or extracting a small interface) to make this
+testable.
+
+

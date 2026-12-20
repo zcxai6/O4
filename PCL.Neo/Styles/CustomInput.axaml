@@ -1,0 +1,19 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        输入框统一基线：高度不再写死，交给输入内容的行数自动决定。
+
+        · 不设 Height，只给 MinHeight 保底单行观感；内容换行 / 自动折行时
+          TextBox 自己按行数长高，长文本不会撑出卡片。
+        · AcceptsReturn + TextWrapping：允许换行并按宽度折行，这是「按行数自适应」的来源。
+        · VerticalContentAlignment + 上下 Padding：修掉以前 Height="32" Padding="8,0"
+          造成的字体整体上移（文字贴着上边、没有垂直居中）。
+        · 各页面不要再写 Height / Padding="8,0"，否则会覆盖这里的统一基线。
+    -->
+    <Style Selector="TextBox">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="AcceptsReturn" Value="True" />
+    </Style>
+</Styles>

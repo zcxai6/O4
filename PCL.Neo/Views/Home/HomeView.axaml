@@ -1,0 +1,168 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PCL.Neo.ViewModels.Home"
+             xmlns:controls="clr-namespace:PCL.Neo.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="300"
+             d:DesignHeight="420"
+             x:Class="PCL.Neo.Views.Home.HomeView"
+             x:DataType="vm:HomeViewModel">
+    <UserControl.Styles>
+        <Style Selector="ListBox.instances">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,4" />
+        </Style>
+        <Style Selector="ListBox.instances ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="ListBox.instances ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ColorBrush6}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!--  对应 PCL.PageLaunchLeft：宽 300，上=实例按钮，中=登录卡，下=启动按钮 + 版本名  -->
+    <Panel Width="300" HorizontalAlignment="Left">
+        <Grid RowDefinitions="Auto,*,Auto,Auto,20">
+            <controls:MyButton
+                Grid.Row="0"
+                Height="35"
+                Margin="20,10,20,0"
+                HorizontalAlignment="Stretch"
+                Command="{Binding ToggleInstanceListCommand}"
+                Text="选择实例" />
+
+            <!--  登录卡片  -->
+            <Border
+                Grid.Row="1"
+                Height="64"
+                Margin="20,0"
+                VerticalAlignment="Center"
+                Background="{DynamicResource ColorBrushHalfWhite}"
+                BorderBrush="{DynamicResource ColorBrush6}"
+                BorderThickness="1"
+                CornerRadius="6">
+                <Grid Margin="10,0" ColumnDefinitions="Auto,*,Auto">
+                    <Border
+                        Width="36"
+                        Height="36"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource ColorBrush6}"
+                        ClipToBounds="True"
+                        CornerRadius="18">
+                        <Image Source="{Binding SkinHeadSource}" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel
+                        Grid.Column="1"
+                        Margin="10,0,0,0"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize13}"
+                            Foreground="{DynamicResource ColorBrush1}"
+                            Text="{Binding CurrentUserName}" />
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize11}"
+                            Foreground="{DynamicResource ColorBrushGray3}"
+                            Text="离线登录" />
+                    </StackPanel>
+                    <TextBlock
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        FontSize="{DynamicResource FontSize12}"
+                        Foreground="{DynamicResource ColorBrush3}"
+                        Text="切换账号" />
+                </Grid>
+            </Border>
+
+            <!--  启动按钮  -->
+            <controls:MyButton
+                Grid.Row="2"
+                Height="54"
+                Margin="20,0"
+                HorizontalAlignment="Stretch"
+                ColorType="Highlight"
+                Command="{Binding LaunchCommand}"
+                FontSize="{DynamicResource FontSize16}"
+                Text="{Binding LaunchText}" />
+
+            <!--  版本名 / 状态  -->
+            <StackPanel Grid.Row="3" Margin="20,2,20,8">
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    FontSize="{DynamicResource FontSize11}"
+                    Foreground="{DynamicResource ColorBrushGray3}"
+                    Text="{Binding InstanceText}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Margin="0,2,0,0"
+                    HorizontalAlignment="Center"
+                    FontSize="{DynamicResource FontSize11}"
+                    Foreground="{DynamicResource ColorBrush3}"
+                    IsVisible="{Binding HasStatus}"
+                    Text="{Binding Status}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+
+        <!--  实例下拉列表（点「选择实例」展开）  -->
+        <Border
+            MaxHeight="240"
+            Margin="8,50,10,0"
+            VerticalAlignment="Top"
+            Background="{DynamicResource ColorBrush8}"
+            BorderBrush="{DynamicResource ColorBrush6}"
+            BorderThickness="1"
+            BoxShadow="0 4 12 0 #33000000"
+            CornerRadius="6"
+            IsVisible="{Binding IsInstanceListOpen}"
+            ZIndex="20">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <ListBox
+                        Classes="instances"
+                        ItemsSource="{Binding Instances}"
+                        SelectedItem="{Binding SelectedInstance}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InstanceItem">
+                                <Grid Height="40" ColumnDefinitions="2,*,Auto">
+                                    <Border
+                                        Width="2"
+                                        Margin="0,8"
+                                        Background="{DynamicResource ColorBrush3}"
+                                        CornerRadius="1"
+                                        IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Margin="10,0,0,0"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontSize="{DynamicResource FontSize13}"
+                                            Foreground="{DynamicResource ColorBrush1}"
+                                            Text="{Binding Id}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Foreground="{DynamicResource ColorBrushGray3}"
+                                            Text="{Binding SubText}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock
+                        Margin="12,6,12,10"
+                        FontSize="{DynamicResource FontSize11}"
+                        Foreground="{DynamicResource ColorBrushGray3}"
+                        IsVisible="{Binding IsEmpty}"
+                        Text="游戏目录里还没有版本，去「下载」页装一个。"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Panel>
+</UserControl>

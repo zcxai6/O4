@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/Icon.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <CFBundleName>PCL.Neo</CFBundleName>
+    <CFBundleDisplayName>PCL.Neo</CFBundleDisplayName>
+    <CFBundleIdentifier>github.com/PCL-Community/PCL.Neo</CFBundleIdentifier>
+    <CFBundleVersion>1.0.0</CFBundleVersion>
+    <CFBundlePackageType>AAPL</CFBundlePackageType>
+    <CFBundleSignature>PCL.Neo</CFBundleSignature>
+    <CFBundleExecutable>PCL.Neo</CFBundleExecutable>
+    <CFBundleIconFile>Assets/Icon.ico</CFBundleIconFile>
+    <CFBundleShortVersionString>1.0</CFBundleShortVersionString>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- 9(c) 减重（docs/O4_可行性分析报告.md §4.3 #3/#4）：
+         关闭 R2R 预编译镜像 + 压缩单文件；保持自包含、单文件、内置陶瓦核心不变。
+         代价：冷启动需解压并 JIT，略慢于 R2R 版本，已纳入体积/启动权衡记录。 -->
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaXaml Remove="Models\Minecraft\**" />
+    <Compile Remove="Models\Minecraft\**" />
+    <EmbeddedResource Remove="Models\Minecraft\**" />
+    <None Remove="Models\Minecraft\**" />
+    <None Remove="Resources\Font.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.0.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.5" />
+    <PackageReference Include="SukiUI" Version="7.0.1" />
+    <PackageReference Include="DotNet.Bundle" Version="0.9.13" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />
+    <PackageReference Include="LZMA-SDK" Version="22.1.1" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.1" />
+    <PackageReference Include="System.Reactive" Version="6.1.0" />
+    <PackageReference Include="System.Reactive.Linq" Version="6.1.0" />
+    <PackageReference Include="Xaml.Behaviors.Avalonia" Version="12.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Assets\Language\zh-CN.axaml" />
+    <AdditionalFiles Include="Views\Home\HomeSubView.axaml" />
+    <AdditionalFiles Include="Views\Home\HomeView.axaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <UpToDateCheckInput Remove="Controls\Style\ListBoxStyle.axaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PCL.Neo.Core\PCL.Neo.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Resource\OAuthRedirectHttpPage.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

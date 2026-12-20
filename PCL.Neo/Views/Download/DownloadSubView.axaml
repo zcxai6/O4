@@ -1,0 +1,993 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PCL.Neo.ViewModels.Download"
+             xmlns:svc="clr-namespace:PCL.Neo.Services"
+             xmlns:controls="clr-namespace:PCL.Neo.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="620"
+             d:DesignHeight="420"
+             x:Class="PCL.Neo.Views.Download.DownloadSubView"
+             x:DataType="vm:DownloadSubViewModel">
+    <UserControl.Styles>
+        <Style Selector="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="34" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ColorBrush6}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrush3}" />
+        </Style>
+        <Style Selector="ListBoxItem TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel x:Name="Root">
+        <!-- ==================== 原版版本列表 ==================== -->
+        <Grid
+            Margin="25,10,25,15"
+            IsVisible="{Binding ShowVersionList}"
+            RowDefinitions="Auto,Auto,*,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize15}"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource ColorBrush1}"
+                    Text="{Binding HeaderText}" />
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
+                    <CheckBox
+                        Margin="0,0,10,0"
+                        Content="使用镜像源"
+                        FontSize="{DynamicResource FontSize12}"
+                        IsChecked="{Binding UseMirror}"
+                        VerticalAlignment="Center" />
+                    <controls:MyButton
+                        Width="82"
+                        Height="30"
+                        Command="{Binding RefreshCommand}"
+                        Text="刷新" />
+                </StackPanel>
+            </Grid>
+
+            <Grid
+                Grid.Row="1"
+                Margin="0,10,0,0"
+                ColumnDefinitions="*,Auto">
+                <TextBox
+                    CornerRadius="4"
+                    FontSize="{DynamicResource FontSize13}"
+                    Text="{Binding SearchText}"
+                    Watermark="搜索版本…" />
+                <CheckBox
+                    Grid.Column="1"
+                    Margin="12,0,0,0"
+                    Content="仅正式版"
+                    FontSize="{DynamicResource FontSize13}"
+                    IsChecked="{Binding OnlyRelease}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <Border
+                Grid.Row="2"
+                Margin="0,10,0,0"
+                Background="{DynamicResource ColorBrushHalfWhite}"
+                ClipToBounds="True"
+                CornerRadius="6">
+                <ListBox ItemsSource="{Binding Filtered}" SelectedItem="{Binding SelectedVersion}" Padding="0,4">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="svc:ManifestVersion">
+                            <Grid Height="34" ColumnDefinitions="2,*,Auto">
+                                <Border
+                                    Width="2"
+                                    Margin="0,6"
+                                    Background="{DynamicResource ColorBrush3}"
+                                    CornerRadius="1"
+                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="{DynamicResource FontSize13}"
+                                    Text="{Binding Id}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Margin="0,0,12,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="{DynamicResource FontSize11}"
+                                    Foreground="{DynamicResource ColorBrushGray3}"
+                                    IsVisible="{Binding !IsRelease}"
+                                    Text="快照" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <!--  步骤二：选加载器  -->
+            <Grid
+                Grid.Row="3"
+                Margin="0,10,0,0"
+                ColumnDefinitions="Auto,132,Auto,*">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize12}"
+                    Foreground="{DynamicResource ColorBrushGray2}"
+                    Text="加载器" />
+                <ComboBox
+                    Grid.Column="1"
+                    Height="30"
+                    Margin="10,0,0,0"
+                    FontSize="{DynamicResource FontSize12}"
+                    ItemsSource="{Binding InstallerKinds}"
+                    SelectedItem="{Binding InstallerKind}" />
+                <ComboBox
+                    Grid.Column="2"
+                    Width="190"
+                    Height="30"
+                    Margin="10,0,0,0"
+                    FontSize="{DynamicResource FontSize12}"
+                    IsVisible="{Binding NeedsInstallerBuild}"
+                    ItemsSource="{Binding InstallerBuilds}"
+                    SelectedItem="{Binding InstallerBuild}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="svc:LoaderBuild">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock FontSize="{DynamicResource FontSize12}" Text="{Binding Label}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    FontSize="{DynamicResource FontSize10}"
+                                    Foreground="{DynamicResource ColorBrushGray3}"
+                                    Text="{Binding Note}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock
+                    Grid.Column="3"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize11}"
+                    Foreground="{DynamicResource ColorBrushGray3}"
+                    Text="{Binding InstallerHint}"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+
+            <Grid
+                Grid.Row="4"
+                Margin="0,12,0,0"
+                ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="{DynamicResource FontSize12}"
+                        Foreground="{DynamicResource ColorBrushGray2}"
+                        Text="{Binding Status}" />
+                    <ProgressBar
+                        Height="6"
+                        Margin="0,6,14,0"
+                        Background="{DynamicResource ColorBrush6}"
+                        Foreground="{DynamicResource ColorBrush3}"
+                        Maximum="100"
+                        Minimum="0"
+                        Value="{Binding Progress}" />
+                </StackPanel>
+                <controls:MyButton
+                    Grid.Column="1"
+                    Width="120"
+                    Height="38"
+                    ColorType="Highlight"
+                    Command="{Binding InstallWizardCommand}"
+                    Text="安装" />
+            </Grid>
+        </Grid>
+
+        <!-- ==================== 社区资源（Modrinth）：带图卡片 + 多维筛选 ==================== -->
+        <Grid
+            Margin="25,10,25,15"
+            IsVisible="{Binding ShowResourceList}"
+            RowDefinitions="Auto,Auto,Auto,*">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize15}"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource ColorBrush1}"
+                    Text="{Binding HeaderText}" />
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        FontSize="{DynamicResource FontSize12}"
+                        Foreground="{DynamicResource ColorBrushGray3}"
+                        Text="游戏版本" />
+                    <TextBox
+                        Width="90"
+                        CornerRadius="4"
+                        FontSize="{DynamicResource FontSize12}"
+                        Text="{Binding TargetGameVersion}"
+                        Watermark="1.20.1" />
+                </StackPanel>
+            </Grid>
+
+            <Grid
+                Grid.Row="1"
+                Margin="0,10,0,0"
+                ColumnDefinitions="*,Auto,Auto">
+                <TextBox
+                    CornerRadius="4"
+                    FontSize="{DynamicResource FontSize13}"
+                    Text="{Binding ResourceQuery}"
+                    Watermark="{Binding SearchHint}" />
+                <ComboBox
+                    Grid.Column="1"
+                    Width="110"
+                    Height="32"
+                    Margin="10,0,0,0"
+                    FontSize="{DynamicResource FontSize12}"
+                    IsVisible="{Binding NeedsLoaderChoice}"
+                    ItemsSource="{Binding LoaderOptions}"
+                    SelectedItem="{Binding ResourceLoader}" />
+                <controls:MyButton
+                    Grid.Column="2"
+                    Width="82"
+                    Height="30"
+                    Margin="10,0,0,0"
+                    Command="{Binding SearchResourcesCommand}"
+                    Text="搜索" />
+            </Grid>
+
+            <!--  8.2.4 排序 / 分类 / 分页  -->
+            <Grid
+                Grid.Row="2"
+                Margin="0,8,0,0"
+                ColumnDefinitions="Auto,Auto,Auto,*">
+                <ComboBox
+                    Grid.Column="0"
+                    Width="120"
+                    Height="30"
+                    FontSize="{DynamicResource FontSize12}"
+                    ItemsSource="{Binding SortLabels}"
+                    SelectedIndex="{Binding SortIndex}" />
+                <ComboBox
+                    Grid.Column="1"
+                    Width="120"
+                    Height="30"
+                    Margin="8,0,0,0"
+                    FontSize="{DynamicResource FontSize12}"
+                    ItemsSource="{Binding CategoryLabels}"
+                    SelectedIndex="{Binding CategoryIndex}" />
+                <TextBlock
+                    Grid.Column="2"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize11}"
+                    Foreground="{DynamicResource ColorBrushGray3}"
+                    Text="排序 / 分类" />
+            </Grid>
+
+            <Border
+                Grid.Row="3"
+                Margin="0,10,0,0"
+                Background="{DynamicResource ColorBrushHalfWhite}"
+                ClipToBounds="True"
+                CornerRadius="6">
+                <Grid>
+                <ListBox Name="ResourcesListBox" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" Padding="0,4">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ModProjectCard">
+                            <Grid
+                                Margin="0,3"
+                                ColumnDefinitions="2,44,*,Auto,Auto,Auto,Auto">
+                                <Border
+                                    Width="2"
+                                    Margin="0,8"
+                                    Background="{DynamicResource ColorBrush3}"
+                                    CornerRadius="1"
+                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                                <!--  图标：拉不到时保持占位色块，不白屏  -->
+                                <Border
+                                    Grid.Column="1"
+                                    Width="36"
+                                    Height="36"
+                                    Background="{DynamicResource ColorBrush6}"
+                                    ClipToBounds="True"
+                                    CornerRadius="5">
+                                    <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Margin="10,0,8,0"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize13}"
+                                        FontWeight="Bold"
+                                        Text="{Binding Title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize11}"
+                                        Foreground="{DynamicResource ColorBrushGray3}"
+                                        Text="{Binding Description}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize10}"
+                                        Foreground="{DynamicResource ColorBrushGray4}"
+                                        Text="{Binding CategoriesText}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Column="3"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="{DynamicResource FontSize11}"
+                                    Foreground="{DynamicResource ColorBrushGray3}"
+                                    Text="{Binding DownloadsText}" />
+                                <controls:MyButton
+                                    Grid.Column="4"
+                                    Width="36"
+                                    Height="26"
+                                    Margin="0,0,6,0"
+                                    FontSize="{DynamicResource FontSize16}"
+                                    Command="{Binding ToggleFavoriteCommand}"
+                                    Text="{Binding FavoriteGlyph}"
+                                    ToolTip.Tip="收藏 / 取消收藏" />
+                                <controls:MyButton
+                                    Grid.Column="5"
+                                    Width="56"
+                                    Height="26"
+                                    Margin="0,0,6,0"
+                                    Command="{Binding #Root.DataContext.OpenModDetailCommand}"
+                                    CommandParameter="{Binding}"
+                                    Text="详情" />
+                                <controls:MyButton
+                                    Grid.Column="6"
+                                    Width="56"
+                                    Height="26"
+                                    Margin="0,0,8,0"
+                                    ColorType="Highlight"
+                                    Command="{Binding #Root.DataContext.DownloadProjectCommand}"
+                                    CommandParameter="{Binding}"
+                                    Text="下载" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                    <controls:MyLoading
+                        Height="170"
+                        IsVisible="{Binding ShowResourceLoading}"
+                        State="{Binding ResourceLoadingState}"
+                        TextError="{Binding ResourceLoadingText}"
+                        TextLoading="{Binding ResourceLoadingText}" />
+                </Grid>
+            </Border>
+
+        </Grid>
+
+        <!-- ==================== 尚未接入的分类 ==================== -->
+        <Grid Margin="25,10,25,15" IsVisible="{Binding ShowInfo}">
+            <controls:MyCard
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Top"
+                Title="{Binding HeaderText}">
+                <TextBlock
+                    Margin="20,46,20,0"
+                    FontSize="{DynamicResource FontSize13}"
+                    Foreground="{DynamicResource ColorBrushGray2}"
+                    LineHeight="21"
+                    Text="{Binding InfoText}"
+                    TextWrapping="Wrap" />
+            </controls:MyCard>
+        </Grid>
+
+        <!-- ==================== 版本管理（删除已安装游戏） ==================== -->
+        <Grid
+            Margin="25,10,25,15"
+            IsVisible="{Binding ShowVersionManager}"
+            RowDefinitions="Auto,*,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize15}"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource ColorBrush1}"
+                    Text="版本管理" />
+                <controls:MyButton
+                    Grid.Column="1"
+                    Width="82"
+                    Height="30"
+                    Command="{Binding RefreshVersionsCommand}"
+                    Text="刷新" />
+            </Grid>
+
+            <Border
+                Grid.Row="1"
+                Margin="0,10,0,0"
+                Background="{DynamicResource ColorBrushHalfWhite}"
+                ClipToBounds="True"
+                CornerRadius="6">
+                <ListBox ItemsSource="{Binding InstalledVersions}" Padding="0,4">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:InstalledVersionItem">
+                            <Grid Height="42" ColumnDefinitions="2,*,Auto">
+                                <Border
+                                    Width="2"
+                                    Margin="0,8"
+                                    Background="{DynamicResource ColorBrush3}"
+                                    CornerRadius="1"
+                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Margin="10,0,8,0"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize13}"
+                                        Text="{Binding Id}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize11}"
+                                        Foreground="{DynamicResource ColorBrushGray3}"
+                                        IsVisible="{Binding Ready}"
+                                        Text="已就绪" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Margin="0,0,8,0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding IsConfirming}">
+                                    <TextBlock
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="{DynamicResource FontSize12}"
+                                        Foreground="{DynamicResource ColorBrushRedDark}"
+                                        Text="确认删除？" />
+                                    <controls:MyButton
+                                        Width="64"
+                                        Height="28"
+                                        ColorType="Highlight"
+                                        Command="{Binding #Root.DataContext.ConfirmDeleteCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="删除" />
+                                    <controls:MyButton
+                                        Width="64"
+                                        Height="28"
+                                        Margin="6,0,0,0"
+                                        Command="{Binding #Root.DataContext.CancelDeleteCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="取消" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Margin="0,0,8,0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding IsRenaming}">
+                                    <TextBox
+                                        Width="120"
+                                        Height="28"
+                                        Margin="0,0,6,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="{DynamicResource FontSize12}"
+                                        Text="{Binding #Root.DataContext.NewVersionName}" />
+                                    <controls:MyButton
+                                        Width="56"
+                                        Height="28"
+                                        ColorType="Highlight"
+                                        Command="{Binding #Root.DataContext.ConfirmRenameCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="确定" />
+                                    <controls:MyButton
+                                        Width="56"
+                                        Height="28"
+                                        Margin="6,0,0,0"
+                                        Command="{Binding #Root.DataContext.CancelRenameCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="取消" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Margin="0,0,8,0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding IsNormal}">
+                                    <controls:MyButton
+                                        Width="56"
+                                        Height="28"
+                                        Margin="0,0,5,0"
+                                        Command="{Binding #Root.DataContext.RequestRenameCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="重命名" />
+                                    <controls:MyButton
+                                        Width="48"
+                                        Height="28"
+                                        Margin="0,0,5,0"
+                                        Command="{Binding #Root.DataContext.OpenInstanceFolderCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="目录" />
+                                    <controls:MyButton
+                                        Width="48"
+                                        Height="28"
+                                        Margin="0,0,5,0"
+                                        Command="{Binding #Root.DataContext.ExportInstanceCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="导出" />
+                                    <controls:MyButton
+                                        Width="48"
+                                        Height="28"
+                                        Command="{Binding #Root.DataContext.RequestDeleteCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="删除" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <TextBlock
+                Grid.Row="2"
+                Margin="0,12,0,0"
+                FontSize="{DynamicResource FontSize12}"
+                Foreground="{DynamicResource ColorBrushGray2}"
+                Text="{Binding VersionStatus}"
+                TextWrapping="Wrap" />
+        </Grid>
+
+        <!-- ==================== 下载管理（后台下载队列） ==================== -->
+        <Grid
+            Margin="25,10,25,15"
+            IsVisible="{Binding ShowDownloadManager}"
+            RowDefinitions="Auto,*,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize15}"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource ColorBrush1}"
+                    Text="下载管理" />
+                <controls:MyButton
+                    Grid.Column="1"
+                    Width="96"
+                    Height="30"
+                    Command="{Binding ClearFinishedDownloadsCommand}"
+                    Text="清空已完成" />
+            </Grid>
+
+            <Border
+                Grid.Row="1"
+                Margin="0,10,0,0"
+                Background="{DynamicResource ColorBrushHalfWhite}"
+                ClipToBounds="True"
+                CornerRadius="6">
+                <ListBox ItemsSource="{Binding Downloads.Items}" Padding="0,6">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="svc:BackgroundDownload">
+                            <Grid
+                                Margin="6,4"
+                                ColumnDefinitions="*,Auto"
+                                RowDefinitions="Auto,Auto">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize13}"
+                                        Text="{Binding Name}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Margin="8,0,0,0"
+                                        FontSize="{DynamicResource FontSize11}"
+                                        Foreground="{DynamicResource ColorBrushGray3}"
+                                        Text="{Binding StateText}" />
+                                </Grid>
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Grid.RowSpan="2"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center">
+                                    <controls:MyButton
+                                        Width="56"
+                                        Height="26"
+                                        IsVisible="{Binding CanCancel}"
+                                        Command="{Binding #Root.DataContext.CancelDownloadCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="取消" />
+                                    <controls:MyButton
+                                        Width="56"
+                                        Height="26"
+                                        Margin="0,6,0,0"
+                                        IsVisible="{Binding CanRemove}"
+                                        Command="{Binding #Root.DataContext.RemoveDownloadCommand}"
+                                        CommandParameter="{Binding}"
+                                        Text="移除" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Margin="0,4,0,0"
+                                    FontSize="{DynamicResource FontSize11}"
+                                    Foreground="{DynamicResource ColorBrushGray3}"
+                                    Text="{Binding StatusText}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <ProgressBar
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Width="120"
+                                    Height="6"
+                                    Margin="8,6,0,0"
+                                    Background="{DynamicResource ColorBrush6}"
+                                    Foreground="{DynamicResource ColorBrush3}"
+                                    Maximum="100"
+                                    Minimum="0"
+                                    Value="{Binding Progress}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <TextBlock
+                Grid.Row="2"
+                Margin="0,12,0,0"
+                FontSize="{DynamicResource FontSize12}"
+                Foreground="{DynamicResource ColorBrushGray2}"
+                Text="{Binding DownloadManagerStatus}" />
+        </Grid>
+
+        <!-- ==================== 8.2.5 本地 Mod 管理 ==================== -->
+        <Grid
+            Margin="25,10,25,15"
+            IsVisible="{Binding ShowLocalMods}"
+            RowDefinitions="Auto,Auto,*,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{DynamicResource FontSize15}"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource ColorBrush1}"
+                    Text="本地 Mod" />
+                <controls:MyButton
+                    Grid.Column="1"
+                    Width="96"
+                    Height="30"
+                    Command="{Binding OpenModsFolderCommand}"
+                    Text="打开文件夹" />
+                <controls:MyButton
+                    Grid.Column="2"
+                    Width="72"
+                    Height="30"
+                    Margin="8,0,0,0"
+                    Command="{Binding RefreshLocalModsCommand}"
+                    Text="刷新" />
+            </Grid>
+
+            <TextBlock
+                Grid.Row="1"
+                Margin="0,8,0,0"
+                FontSize="{DynamicResource FontSize11}"
+                Foreground="{DynamicResource ColorBrushGray3}"
+                Text="临时不想用某个 Mod？点「停用」只是给它改个后缀，随时能开回来。删除要二次确认。检查更新会按名字帮你搜出最新版。"
+                TextWrapping="Wrap" />
+
+            <Border
+                Grid.Row="2"
+                Margin="0,10,0,0"
+                Background="{DynamicResource ColorBrushHalfWhite}"
+                ClipToBounds="True"
+                CornerRadius="6">
+                <ListBox ItemsSource="{Binding LocalMods}" Padding="0,4">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LocalModEntry">
+                            <Grid Margin="6,3" ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock
+                                            FontSize="{DynamicResource FontSize13}"
+                                            FontWeight="Bold"
+                                            Text="{Binding Data.Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Margin="8,0,0,0"
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Foreground="{DynamicResource ColorBrush3}"
+                                            Text="{Binding Data.VersionText}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize10}"
+                                        Foreground="{DynamicResource ColorBrushGray3}"
+                                        Text="{Binding Data.Description}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontSize="{DynamicResource FontSize10}"
+                                        Foreground="{DynamicResource ColorBrushGray4}"
+                                        Text="{Binding Data.FileName}" />
+                                </StackPanel>
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center">
+                                    <StackPanel IsVisible="{Binding !IsConfirming}" Orientation="Horizontal">
+                                        <TextBlock
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Foreground="{DynamicResource ColorBrushGray3}"
+                                            Text="{Binding Data.SizeText}" />
+                                        <controls:MyButton
+                                            Width="56"
+                                            Height="26"
+                                            Command="{Binding #Root.DataContext.ToggleLocalModCommand}"
+                                            CommandParameter="{Binding}"
+                                            Text="{Binding Data.StateText}" />
+                                        <controls:MyButton
+                                            Width="72"
+                                            Height="26"
+                                            Margin="6,0,0,0"
+                                            Command="{Binding #Root.DataContext.CheckLocalModUpdateCommand}"
+                                            CommandParameter="{Binding}"
+                                            Text="检查更新" />
+                                        <controls:MyButton
+                                            Width="52"
+                                            Height="26"
+                                            Margin="6,0,0,0"
+                                            ColorType="Red"
+                                            Command="{Binding #Root.DataContext.RequestDeleteLocalModCommand}"
+                                            CommandParameter="{Binding}"
+                                            Text="删除" />
+                                    </StackPanel>
+                                    <StackPanel IsVisible="{Binding IsConfirming}" Orientation="Horizontal">
+                                        <TextBlock
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="{DynamicResource FontSize12}"
+                                            Foreground="{DynamicResource ColorBrushRedDark}"
+                                            Text="确认删除？" />
+                                        <controls:MyButton
+                                            Width="56"
+                                            Height="26"
+                                            ColorType="Red"
+                                            Command="{Binding #Root.DataContext.ConfirmDeleteLocalModCommand}"
+                                            CommandParameter="{Binding}"
+                                            Text="删除" />
+                                        <controls:MyButton
+                                            Width="56"
+                                            Height="26"
+                                            Margin="6,0,0,0"
+                                            Command="{Binding #Root.DataContext.CancelDeleteLocalModCommand}"
+                                            CommandParameter="{Binding}"
+                                            Text="取消" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <TextBlock
+                Grid.Row="3"
+                Margin="0,12,0,0"
+                FontSize="{DynamicResource FontSize12}"
+                Foreground="{DynamicResource ColorBrushGray2}"
+                Text="{Binding LocalModStatus}"
+                TextWrapping="Wrap" />
+        </Grid>
+
+        <!-- ==================== 8.2.3 Mod 详情页（覆盖层） ==================== -->
+        <Border
+            Background="{DynamicResource ColorBrush8}"
+            IsVisible="{Binding ShowModDetail}"
+            ZIndex="20">
+            <Grid Margin="25,12,25,15" RowDefinitions="Auto,*,Auto">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize17}"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource ColorBrush1}"
+                            Text="{Binding DetailTitle}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize11}"
+                            Foreground="{DynamicResource ColorBrushGray3}"
+                            Text="{Binding DetailSubTitle}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <controls:MyButton
+                        Grid.Column="1"
+                        Width="64"
+                        Height="30"
+                        Command="{Binding RetryModDetailCommand}"
+                        Text="重试" />
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" Margin="0,10,0,0">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border
+                                Width="64"
+                                Height="64"
+                                Background="{DynamicResource ColorBrush6}"
+                                ClipToBounds="True"
+                                CornerRadius="8">
+                                <Image Source="{Binding DetailIcon}" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock
+                                    FontSize="{DynamicResource FontSize12}"
+                                    Foreground="{DynamicResource ColorBrushGray2}"
+                                    Text="{Binding DetailMeta}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    FontSize="{DynamicResource FontSize11}"
+                                    Foreground="{DynamicResource ColorBrushGray3}"
+                                    Text="{Binding DetailCategories}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!--  图集  -->
+                        <ItemsControl ItemsSource="{Binding DetailGallery}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ModGalleryCard">
+                                    <Border
+                                        Width="180"
+                                        Height="110"
+                                        Margin="0,0,8,8"
+                                        Background="{DynamicResource ColorBrush6}"
+                                        ClipToBounds="True"
+                                        CornerRadius="6"
+                                        ToolTip.Tip="{Binding Title}">
+                                        <Image Source="{Binding Image}" Stretch="UniformToFill" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <SelectableTextBlock
+                            FontSize="{DynamicResource FontSize12}"
+                            Foreground="{DynamicResource ColorBrushGray1}"
+                            Text="{Binding DetailBody}"
+                            TextWrapping="Wrap" />
+
+                        <!--  版本与依赖  -->
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource FontSize12}"
+                                Foreground="{DynamicResource ColorBrushGray2}"
+                                Text="选版本" />
+                            <ComboBox
+                                Grid.Column="1"
+                                Margin="10,0,0,0"
+                                FontSize="{DynamicResource FontSize12}"
+                                ItemsSource="{Binding DetailVersions}"
+                                SelectedItem="{Binding SelectedDetailVersion}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="svc:ModVersion">
+                                        <TextBlock
+                                            FontSize="{DynamicResource FontSize12}"
+                                            Text="{Binding Label}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize11}"
+                            Foreground="{DynamicResource ColorBrushRedDark}"
+                            IsVisible="{Binding DetailVersionMismatch}"
+                            Text="{Binding DetailVersionHint}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize11}"
+                            Foreground="{DynamicResource ColorBrushGray3}"
+                            IsVisible="{Binding !DetailVersionMismatch}"
+                            Text="{Binding DetailVersionHint}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize11}"
+                            Foreground="{DynamicResource ColorBrushGray2}"
+                            Text="{Binding DetailDependencies}"
+                            TextWrapping="Wrap" />
+
+                        <!--  8.2.5 缺前置时一键跳回搜索，不用手抄项目 id  -->
+                        <ItemsControl ItemsSource="{Binding DetailRequiredDeps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="svc:ModDependency">
+                                    <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Foreground="{DynamicResource ColorBrushGray3}"
+                                            Text="{Binding ProjectId}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <controls:MyButton
+                                            Width="88"
+                                            Height="24"
+                                            Margin="8,0,0,0"
+                                            Command="{Binding #Root.DataContext.SearchDependencyCommand}"
+                                            CommandParameter="{Binding ProjectId}"
+                                            Text="查看前置" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!--  8.2.3 当前版本的文件列表  -->
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize12}"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource ColorBrush1}"
+                            Text="{Binding DetailFilesTitle}" />
+                        <ItemsControl ItemsSource="{Binding DetailFiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="svc:ModFile">
+                                    <Grid Margin="0,2" ColumnDefinitions="*,Auto">
+                                        <TextBlock
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Foreground="{DynamicResource ColorBrushGray2}"
+                                            Text="{Binding FileName}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Margin="10,0,0,0"
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Foreground="{DynamicResource ColorBrushGray3}"
+                                            Text="{Binding SizeText}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid Grid.Row="2" Margin="0,10,0,0" ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="{DynamicResource FontSize12}"
+                        Foreground="{DynamicResource ColorBrushGray2}"
+                        Text="{Binding DetailStatus}"
+                        TextTrimming="CharacterEllipsis" />
+                    <controls:MyButton
+                        Grid.Column="1"
+                        Width="96"
+                        Height="36"
+                        IsVisible="{Binding DetailVersionMismatch}"
+                        Command="{Binding InstallModVersionCommand}"
+                        CommandParameter="True"
+                        Text="仍然安装" />
+                    <controls:MyButton
+                        Grid.Column="2"
+                        Width="120"
+                        Height="36"
+                        Margin="8,0,0,0"
+                        ColorType="Highlight"
+                        Command="{Binding InstallModVersionCommand}"
+                        CommandParameter="False"
+                        Text="下载并安装" />
+                </Grid>
+            </Grid>
+        </Border>
+    </Panel>
+</UserControl>

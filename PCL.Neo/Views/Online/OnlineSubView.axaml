@@ -1,0 +1,128 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PCL.Neo.ViewModels.Online"
+             xmlns:controls="clr-namespace:PCL.Neo.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="620"
+             d:DesignHeight="420"
+             x:Class="PCL.Neo.Views.Online.OnlineSubView"
+             x:DataType="vm:OnlineSubViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.tip">
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrushGray3}" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSize11}" />
+        </Style>
+        <Style Selector="TextBlock.status-ok">
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrush3}" />
+        </Style>
+        <Style Selector="TextBlock.status-bad">
+            <Setter Property="Foreground" Value="#E5534B" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- 第 7 项：联机页只留「陶瓦联机」，语言简洁，技术词收进「高级」 -->
+    <ScrollViewer Margin="25,10,25,15"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="14">
+            <TextBlock FontSize="{DynamicResource FontSize15}" FontWeight="Bold"
+                       Foreground="{DynamicResource ColorBrush1}" Text="和朋友一起玩" />
+
+            <TextBlock FontSize="{DynamicResource FontSize12}" Foreground="{DynamicResource ColorBrushGray2}"
+                       Text="不用公网 IP，也不用租服务器。建个房间，把房间号发给朋友，就能像在同一间屋子里一起玩。"
+                       TextWrapping="Wrap" />
+
+            <!-- 三步走，小白照着点就行 -->
+            <Border Padding="14,10" CornerRadius="6"
+                    Background="{DynamicResource ColorBrushHalfWhite}">
+                <StackPanel Spacing="4">
+                    <TextBlock FontSize="{DynamicResource FontSize12}" FontWeight="Bold"
+                               Foreground="{DynamicResource ColorBrush1}" Text="怎么开始" />
+                    <TextBlock FontSize="{DynamicResource FontSize12}" Foreground="{DynamicResource ColorBrushGray2}"
+                               Text="① 点「创建房间」　② 把房间号发给朋友　③ 在游戏里点「对局域网开放」"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- 创建 / 加入 -->
+            <Grid ColumnDefinitions="*,Auto,Auto" VerticalAlignment="Center">
+                <TextBox Padding="8,6" CornerRadius="4" FontSize="{DynamicResource FontSize13}"
+                         MaxLength="32"
+                         Watermark="朋友发来的房间号（要加入时填这里）"
+                         Text="{Binding TaowaJoinCode}" />
+                <controls:MyButton Grid.Column="1" Width="96" Height="32" Margin="10,0,0,0"
+                                   Command="{Binding CreateRoomCommand}" Text="创建房间" />
+                <controls:MyButton Grid.Column="2" Width="120" Height="32" Margin="10,0,0,0"
+                                   ColorType="Highlight" Command="{Binding JoinRoomCommand}"
+                                   Text="加入朋友的房间" />
+            </Grid>
+
+            <!-- 核心没就绪或连不上时，用原版 PCL.Neo 的挖矿占位动画，不留空白卡死页 -->
+            <controls:MyLoading
+                Height="140"
+                IsVisible="{Binding ShowIncompleteAnimation}"
+                State="{Binding IncompleteState}"
+                TextError="{Binding IncompleteText}"
+                TextLoading="{Binding IncompleteText}" />
+
+            <!-- 当前房间 -->
+            <controls:MyCard Title="当前房间">
+                <Grid Margin="20,46,20,12" RowDefinitions="Auto,Auto,*,Auto">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <TextBlock FontSize="{DynamicResource FontSize12}" Foreground="{DynamicResource ColorBrushGray2}"
+                                   Text="房间号（发给朋友）：" />
+                        <TextBlock Grid.Column="1" FontSize="{DynamicResource FontSize15}" FontWeight="Bold"
+                                   Foreground="{DynamicResource ColorBrush3}"
+                                   Text="{Binding TaowaRoomCode}" />
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,6,0,0" ColumnDefinitions="Auto,*">
+                        <TextBlock FontSize="{DynamicResource FontSize12}" Foreground="{DynamicResource ColorBrushGray2}"
+                                   Text="连接状态：" />
+                        <TextBlock Grid.Column="1" FontSize="{DynamicResource FontSize12}" FontWeight="Bold"
+                                   Classes.status-ok="{Binding TaowaIsConnected}"
+                                   Classes.status-bad="{Binding TaowaIsNotConfigured}"
+                                   Text="{Binding ConnectionText}" />
+                    </Grid>
+
+                    <TextBlock Grid.Row="2" Margin="0,8,0,0" FontSize="{DynamicResource FontSize12}"
+                               Foreground="{DynamicResource ColorBrushGray2}"
+                               Text="{Binding TaowaStatus}" TextWrapping="Wrap"
+                               VerticalAlignment="Top" />
+
+                    <StackPanel Grid.Row="3" Margin="0,10,0,0"
+                                HorizontalAlignment="Right"
+                                IsVisible="{Binding ShowRoomControls}"
+                                Orientation="Horizontal" Spacing="8">
+                        <controls:MyButton Width="88" Height="28"
+                                           Command="{Binding PauseResumeCommand}"
+                                           Text="{Binding PauseButtonText}" />
+                        <controls:MyButton Width="100" Height="28"
+                                           Command="{Binding CloseRoomCommand}"
+                                           Text="关闭房间" />
+                    </StackPanel>
+                </Grid>
+            </controls:MyCard>
+
+            <!-- 技术细节默认收起，不出现在首屏 -->
+            <Expander Header="高级（技术细节）" FontSize="{DynamicResource FontSize12}">
+                <StackPanel Margin="4,8,4,4" Spacing="6">
+                    <TextBlock FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource ColorBrushGray2}"
+                               Text="联机功能基于开源项目 EasyTier 的虚拟组网能力实现（已在「关于与鸣谢」中署名）。"
+                               TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource ColorBrushGray3}"
+                                   Text="本房间分配的地址：" />
+                        <TextBlock FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource ColorBrushGray2}"
+                                   Text="{Binding TaowaVirtualIp}" />
+                    </StackPanel>
+                    <TextBlock FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource ColorBrushGray3}"
+                               Text="核心程序已随启动器内置，无需另外下载或选择；后台开关在「设置 → 后台设置」。"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PCL.Neo.ViewModels.Download"
+             mc:Ignorable="d"
+             d:DesignWidth="180"
+             d:DesignHeight="420"
+             x:Class="PCL.Neo.Views.Download.DownloadView"
+             x:DataType="vm:DownloadViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.nav-item">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.nav-item:pointerover">
+            <Setter Property="Background" Value="{DynamicResource ColorBrushBg1}" />
+        </Style>
+        <Style Selector="Border.nav-item.selected">
+            <Setter Property="Background" Value="{DynamicResource ColorBrushBg1}" />
+        </Style>
+        <Style Selector="Border.nav-item TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrush1}" />
+        </Style>
+        <Style Selector="Border.nav-item Path">
+            <Setter Property="Stroke" Value="{DynamicResource ColorBrush1}" />
+        </Style>
+        <Style Selector="Border.nav-item.selected TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ColorBrush3}" />
+        </Style>
+        <Style Selector="Border.nav-item.selected Path">
+            <Setter Property="Stroke" Value="{DynamicResource ColorBrush3}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!--  宽度 180 是 PCL2 下载页侧栏的标准宽度；左对齐，避免被拉伸时文字居中  -->
+    <Grid Width="180" HorizontalAlignment="Left">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,12,0,12">
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DownloadCategory">
+                            <Panel>
+                                <TextBlock
+                                    Margin="13,10,5,4"
+                                    FontSize="{DynamicResource FontSize12}"
+                                    Foreground="{DynamicResource ColorBrush1}"
+                                    IsVisible="{Binding IsHeader}"
+                                    Opacity="0.6"
+                                    Text="{Binding Title}" />
+
+                                <Border
+                                    Classes="nav-item"
+                                    Classes.selected="{Binding IsSelected}"
+                                    Height="36"
+                                    IsVisible="{Binding Interactive}"
+                                    Tapped="OnItemTapped">
+                                    <Grid ColumnDefinitions="2,32,*">
+                                        <Border
+                                            Width="2"
+                                            Margin="0,6"
+                                            Background="{DynamicResource ColorBrush3}"
+                                            CornerRadius="1"
+                                            IsVisible="{Binding IsSelected}" />
+                                        <Path
+                                            Grid.Column="1"
+                                            Width="16"
+                                            Height="16"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Data="{Binding Icon}"
+                                            Stretch="Uniform"
+                                            StrokeThickness="1.6" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            FontSize="{DynamicResource FontSize13}"
+                                            Text="{Binding Title}" />
+                                    </Grid>
+                                </Border>
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
