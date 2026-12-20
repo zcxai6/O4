@@ -838,6 +838,209 @@
                     </controls:MyCard>
                 </StackPanel>
 
+                <!--  扩展功能：7 项新能力集中入口  -->
+                <StackPanel Name="ExtensionsPanel" IsVisible="{Binding IsExtensions}" Spacing="14">
+                    <TextBlock
+                        FontSize="{DynamicResource FontSize12}"
+                        Foreground="{DynamicResource ColorBrushGray3}"
+                        Text="{Binding ExtStatus}"
+                        TextWrapping="Wrap" />
+
+                    <controls:MyCard Title="实例管理">
+                        <StackPanel Margin="20,48,20,12" Spacing="8">
+                            <ItemsControl ItemsSource="{Binding InstanceDetails}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Foreground="{DynamicResource ColorBrushGray3}"
+                                            Text="{Binding}"
+                                            TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal">
+                                <controls:MyButton
+                                    Width="140"
+                                    Height="30"
+                                    Command="{Binding ExtInspectInstanceCommand}"
+                                    Text="扫描实例详情" />
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
+                                    Margin="10,0,0,0"
+                                    Command="{Binding ExtBackupSaveCommand}"
+                                    Text="备份存档" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:MyCard>
+
+                    <controls:MyCard Title="整合包导入导出">
+                        <StackPanel Margin="20,48,20,12" Orientation="Horizontal">
+                            <controls:MyButton
+                                Width="140"
+                                Height="30"
+                                Command="{Binding ExtImportModpackCommand}"
+                                Text="导入整合包" />
+                            <controls:MyButton
+                                Width="140"
+                                Height="30"
+                                Margin="10,0,0,0"
+                                Command="{Binding ExtExportModpackCommand}"
+                                Text="导出整合包" />
+                        </StackPanel>
+                    </controls:MyCard>
+
+                    <controls:MyCard Title="第三方 / 外置登录">
+                        <StackPanel Margin="20,48,20,12" Spacing="8">
+                            <TextBox Text="{Binding YggServerUrl, Mode=TwoWay}" Watermark="外置登录服务器 URL" />
+                            <TextBox Text="{Binding YggUsername, Mode=TwoWay}" Watermark="用户名 / 邮箱" />
+                            <TextBox PasswordChar="*" Text="{Binding YggPassword, Mode=TwoWay}" Watermark="密码" />
+                            <controls:MyButton
+                                Width="110"
+                                Height="30"
+                                HorizontalAlignment="Left"
+                                ColorType="Highlight"
+                                Command="{Binding ExtYggdrasilLoginCommand}"
+                                Text="外置登录" />
+                        </StackPanel>
+                    </controls:MyCard>
+
+                    <controls:MyCard Title="模组批量更新">
+                        <StackPanel Margin="20,48,20,12" Spacing="8">
+                            <ListBox ItemsSource="{Binding ModUpdates}" MaxHeight="140">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock
+                                            FontSize="{DynamicResource FontSize11}"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Orientation="Horizontal">
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
+                                    Command="{Binding ExtCheckModUpdatesCommand}"
+                                    Text="检查更新" />
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
+                                    Margin="10,0,0,0"
+                                    ColorType="Highlight"
+                                    Command="{Binding ExtApplyModUpdatesCommand}"
+                                    Text="一键更新" />
+                                <controls:MyButton
+                                    Width="90"
+                                    Height="30"
+                                    Margin="10,0,0,0"
+                                    Command="{Binding ExtUndoModUpdatesCommand}"
+                                    Text="撤回" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:MyCard>
+
+                    <controls:MyCard Title="皮肤与披风 3D 预览">
+                        <StackPanel Margin="20,48,20,12" Spacing="8">
+                            <controls:SkinPreviewControl
+                                Height="190"
+                                HorizontalAlignment="Stretch"
+                                CapePath="{Binding CapePath}"
+                                SkinPath="{Binding SkinPath}" />
+                            <StackPanel Orientation="Horizontal">
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
+                                    Command="{Binding ExtPickSkinCommand}"
+                                    Text="选择皮肤" />
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
+                                    Margin="10,0,0,0"
+                                    Command="{Binding ExtPickCapeCommand}"
+                                    Text="选择披风" />
+                                <controls:MyButton
+                                    Width="140"
+                                    Height="30"
+                                    Margin="10,0,0,0"
+                                    Command="{Binding ExtUploadSkinCommand}"
+                                    Text="上传正版皮肤" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:MyCard>
+
+                    <controls:MyCard Title="服务器列表（servers.dat）">
+                        <StackPanel Margin="20,48,20,12" Spacing="8">
+                            <ListBox
+                                Name="ServersList"
+                                ItemsSource="{Binding Servers}"
+                                SelectedItem="{Binding SelectedServer}"
+                                MaxHeight="120">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock FontSize="{DynamicResource FontSize11}">
+                                            <TextBlock.Text>
+                                                <MultiBinding StringFormat="{}{0}  ·  {1}">
+                                                    <Binding Path="Name" />
+                                                    <Binding Path="Ip" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox
+                                    Width="150"
+                                    Text="{Binding ServerName, Mode=TwoWay}"
+                                    Watermark="服务器名称" />
+                                <TextBox
+                                    Width="180"
+                                    Margin="10,0,0,0"
+                                    Text="{Binding ServerIp, Mode=TwoWay}"
+                                    Watermark="地址 host:port" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <controls:MyButton
+                                    Width="90"
+                                    Height="30"
+                                    Command="{Binding ExtAddServerCommand}"
+                                    Text="添加" />
+                                <controls:MyButton
+                                    Width="90"
+                                    Height="30"
+                                    Margin="10,0,0,0"
+                                    Command="{Binding ExtRefreshServersCommand}"
+                                    Text="刷新" />
+                                <controls:MyButton
+                                    Width="90"
+                                    Height="30"
+                                    Margin="10,0,0,0"
+                                    Command="{Binding ExtRemoveServerCommand}"
+                                    CommandParameter="{Binding SelectedServer.Ip}"
+                                    Text="移除" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:MyCard>
+
+                    <controls:MyCard Title="自动更新">
+                        <StackPanel Margin="20,48,20,12" Spacing="8">
+                            <TextBlock
+                                FontSize="{DynamicResource FontSize11}"
+                                Foreground="{DynamicResource ColorBrushGray3}"
+                                Text="检查版本源并下载校验更新包；macOS 的 .app 需在关闭启动器后手动替换。"
+                                TextWrapping="Wrap" />
+                            <controls:MyButton
+                                Width="160"
+                                Height="30"
+                                HorizontalAlignment="Left"
+                                Command="{Binding ExtDownloadUpdateCommand}"
+                                Text="检查并下载更新" />
+                        </StackPanel>
+                    </controls:MyCard>
+                </StackPanel>
+
                 <!--  其余分类：说明卡  -->
                 <controls:MyCard
                     IsVisible="{Binding IsInfo}"

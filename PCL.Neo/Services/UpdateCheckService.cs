@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PCL.Neo.Services;
@@ -101,6 +102,45 @@ public sealed class UpdateCheckService
             return false;
         }
     }
+
+    /// <summary>
+    /// 下载更新包到配置目录的 updates/，并按版本源提供的 sha256 做完整性校验。
+    /// macOS 的 .app 不能在运行时自我替换，所以这里只负责下载+校验，由用户手动安装。
+    /// </summary>
+    public static async Task<(bool Ok, string Message, string FilePath)> DownloadAsync(
+        UpdateCheckResult result, string? expectedSha256 = null,
+        IProgress<double>? progress = null, CancellationToken ct = default)
+    {
+        var url = result.ReleaseUrl;
+        if (string.IsNullOrWhiteSpace(url) || url.Contains("/releases", StringComparison.OrdinalIgnoreCase))
+            return (false, "当前没有可下载的安装包，只有发布页", "");
+        try
+        {
+            var dir = Path.Combine(LauncherSettings.ConfigDirectory, "updates");
+            Directory.CreateDirectory(dir);
+            var name = Path.GetFileName(new Uri(url).AbsolutePath);
+            if (string.IsNullOrWhiteSpace(name)) name = $"O4-{result.LatestVersion}.zip";
+            var dest = Path.Combine(dir, name);
+            await RemoteApis.DownloadFileAsync(url, dest, progress, ct);
+            if (!string.IsNullOrWhiteSpace(expectedSha256))
+            {
+                var actual = Convert.ToHexString(
+                    System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(dest, ct)))
+                    .ToLowerInvariant();
+                if (!string.Equals(actual, expectedSha256.Trim().ToLowerInvariant(), StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Delete(dest);
+                    return (false, "更新包校验失败（SHA256 不符），已删除", "");
+                }
+            }
+            return (true, $"更新包已下载并校验通过：{dest}", dest);
+        }
+        catch (Exception ex) { return (false, "下载更新失败：" + ex.Message, ""); }
+    }
+
+    /// <summary>打开更新包所在目录，方便手动替换安装。</summary>
+    public static bool OpenDownloadFolder() => OpenUrl(
+        Path.Combine(LauncherSettings.ConfigDirectory, "updates"));
 
     private static string BuildTime()
     {

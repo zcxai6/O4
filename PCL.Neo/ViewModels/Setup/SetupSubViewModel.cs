@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PCL.Neo.Core.Service.Accounts;
+using PCL.Neo.Core.Service.Accounts.Storage;
 using PCL.Neo.Services;
 
 namespace PCL.Neo.ViewModels.Setup;
@@ -39,6 +41,7 @@ public partial class SetupSubViewModel : ViewModelBase
     private readonly DebugBridgeService _debugBridge;
     private readonly MicrosoftLoginService _msLogin;
     private readonly NotifyService _notify;
+    private readonly IAccountService _accounts;
     private readonly GameBackend _backend = new();
 
     /// <summary>缓存 Settings.PropertyChanged 的处理器，便于 Dispose 时精准解绑（匿名方法无法直接 -=）。</summary>
@@ -100,8 +103,9 @@ public partial class SetupSubViewModel : ViewModelBase
 
     public SetupSubViewModel(SetupSession session, LauncherSettings settings, StorageService storage,
         LogService log, TaowaService taowa, DownloadManager downloads, DebugBridgeService debugBridge,
-        MicrosoftLoginService msLogin, NotifyService notify)
+        MicrosoftLoginService msLogin, NotifyService notify, IAccountService accounts)
     {
+        _accounts = accounts;
         _session = session;
         Settings = settings;
         _storage = storage;
@@ -180,6 +184,7 @@ public partial class SetupSubViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsAccount));
             OnPropertyChanged(nameof(IsUpdate));
             OnPropertyChanged(nameof(IsFeedback));
+            OnPropertyChanged(nameof(IsExtensions));
             OnPropertyChanged(nameof(IsInfo));
             OnPropertyChanged(nameof(ServiceStatusText));
             OnPropertyChanged(nameof(BackgroundDownloadStatus));
@@ -336,7 +341,8 @@ public partial class SetupSubViewModel : ViewModelBase
     public bool IsLog => Panel == 5;
     public bool IsUpdate => Panel == 8;
     public bool IsFeedback => Panel == 6;
-    public bool IsInfo => !IsLaunch && !IsJava && !IsUi && !IsBackground && !IsDownloadSettings && !IsLicense && !IsLog && !IsAccount && !IsUpdate && !IsFeedback;
+    public bool IsExtensions => Panel == 22;
+    public bool IsInfo => !IsLaunch && !IsJava && !IsUi && !IsBackground && !IsDownloadSettings && !IsLicense && !IsLog && !IsAccount && !IsUpdate && !IsFeedback && !IsExtensions;
 
     // ---------------- 检查更新 ----------------
     [ObservableProperty] private string _updateStatus = $"当前版本 {UpdateCheckService.CurrentVersion}，点「检查更新」查看是否有新版本。";
@@ -399,6 +405,226 @@ public partial class SetupSubViewModel : ViewModelBase
             FeedbackStatus = "";
             _notify.Warning("日志文件尚未生成或无法打开");
         }
+    }
+
+    // ---------------- 扩展功能：7 项新能力的统一入口 ----------------
+    [ObservableProperty] private string _extStatus = "选择一个功能开始使用。";
+    [ObservableProperty] private string _yggServerUrl = "https://";
+    [ObservableProperty] private string _yggUsername = "";
+    [ObservableProperty] private string _yggPassword = "";
+    [ObservableProperty] private string _skinPath = "";
+    [ObservableProperty] private string _capePath = "";
+    [ObservableProperty] private string _serverName = "";
+    [ObservableProperty] private string _serverIp = "";
+    [ObservableProperty] private ServerEntry? _selectedServer;
+    public ObservableCollection<string> InstanceDetails { get; } = [];
+    public ObservableCollection<ModUpdateItem> ModUpdates { get; } = [];
+    public ObservableCollection<ServerEntry> Servers { get; } = [];
+
+    private GameInstance? CurrentInstance() =>
+        GameDirectoryResolver.Resolve(Settings.GameDirectory).Instances.FirstOrDefault();
+
+    private void Ext(string text)
+    {
+        ExtStatus = text;
+        _log.Info("[扩展功能] " + text);
+    }
+
+    // 1. 全套实例管理
+    [RelayCommand]
+    private async Task ExtInspectInstanceAsync()
+    {
+        var inst = CurrentInstance();
+        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
+        InstanceDetails.Clear();
+        InstanceDetails.Add(InstanceDetailService.Summary(inst));
+        foreach (var category in InstanceDetailService.Categories)
+        {
+            var items = InstanceDetailService.List(inst, category);
+            if (items.Count > 0) InstanceDetails.Add($"{category}：{items.Count} 项，第一项 {items[0].Name}");
+        }
+        var choice = await UserNotice.AskAsync("实例详情", string.Join("\n", InstanceDetails),
+            ["打开实例目录", "关闭"]);
+        if (choice == "打开实例目录") InstanceDetailService.Open(inst.GameDir);
+        Ext($"已扫描实例 {inst.Id}：{InstanceDetailService.Summary(inst)}");
+    }
+
+    [RelayCommand]
+    private void ExtBackupSave()
+    {
+        var inst = CurrentInstance();
+        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
+        var save = InstanceDetailService.List(inst, "saves").FirstOrDefault(e => e.Kind == "目录");
+        if (save is null) { UserNotice.Warn("这个实例还没有存档可备份"); return; }
+        var dest = InstanceDetailService.BackupSave(inst, save.Path);
+        UserNotice.Success("存档已备份：" + Path.GetFileName(dest));
+        Ext("已备份存档 " + save.Name);
+    }
+
+    // 2. 整合包导入导出
+    [RelayCommand]
+    private async Task ExtImportModpackAsync()
+    {
+        var path = await _storage.SelectFile("选择整合包（.mrpack / .zip）");
+        if (string.IsNullOrWhiteSpace(path)) return;
+        var inst = CurrentInstance();
+        if (inst is null) { UserNotice.Error("请先在设置里配置游戏目录并装一个版本"); return; }
+        try
+        {
+            var info = ModpackService.Inspect(path);
+            Ext($"正在导入 {info.Format}「{info.Name}」…");
+            var result = await ModpackService.ImportAsync(path, inst, s => ExtStatus = s);
+            if (result.Ok) UserNotice.Success(result.Message);
+            else UserNotice.Error(result.Message);
+            Ext(result.Message);
+        }
+        catch (Exception ex) { UserNotice.Error("整合包导入失败：" + ex.Message); }
+    }
+
+    [RelayCommand]
+    private async Task ExtExportModpackAsync()
+    {
+        var inst = CurrentInstance();
+        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
+        var dest = await _storage.SaveFile("导出整合包", inst.Id + "-modpack", "zip");
+        if (string.IsNullOrWhiteSpace(dest)) return;
+        ModpackService.Export(inst, dest);
+        UserNotice.Success("整合包已导出");
+        Ext("已导出到 " + dest);
+    }
+
+    // 3. 第三方 / 外置登录
+    [RelayCommand]
+    private async Task ExtYggdrasilLoginAsync()
+    {
+        if (string.IsNullOrWhiteSpace(YggUsername) || string.IsNullOrWhiteSpace(YggPassword))
+        { UserNotice.Warn("请填写外置登录的用户名和密码"); return; }
+        try
+        {
+            Ext("正在验证外置登录账号…");
+            var acc = await _accounts.ValidateYggdrasilAccountAsync(YggServerUrl.Trim(), YggUsername.Trim(), YggPassword);
+            await _accounts.SaveAccountAsync(acc);
+            await _accounts.SetSelectedAccountAsync(acc.Uuid);
+            YggPassword = "";
+            UserNotice.Success($"外置登录成功：{acc.GetDisplayName()}");
+            Ext($"外置登录成功：{acc.GetDisplayName()}（{acc.ServerName}）");
+        }
+        catch (Exception ex) { UserNotice.Error("外置登录失败：" + ex.Message); Ext("外置登录失败：" + ex.Message); }
+    }
+
+    // 4. 模组批量更新
+    [RelayCommand]
+    private async Task ExtCheckModUpdatesAsync()
+    {
+        var inst = CurrentInstance();
+        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
+        Ext("正在检查模组更新…");
+        var items = await ModUpdateService.CheckAsync(inst.GameDir, null, null, s => ExtStatus = s);
+        ModUpdates.Clear();
+        foreach (var i in items) ModUpdates.Add(i);
+        UserNotice.Info(items.Count == 0 ? "模组都是最新的" : $"发现 {items.Count} 个可更新模组");
+        Ext($"发现 {items.Count} 个可更新模组");
+    }
+
+    [RelayCommand]
+    private async Task ExtApplyModUpdatesAsync()
+    {
+        if (ModUpdates.Count == 0) { await ExtCheckModUpdatesAsync(); return; }
+        var inst = CurrentInstance();
+        if (inst is null) return;
+        var n = await ModUpdateService.ApplyAsync(ModUpdates.ToList(), s => ExtStatus = s);
+        UserNotice.Success($"已更新 {n} 个模组，旧文件在 mods/.o4-backup");
+        Ext($"已更新 {n} 个模组");
+        ModUpdates.Clear();
+    }
+
+    [RelayCommand]
+    private void ExtUndoModUpdates()
+    {
+        var inst = CurrentInstance();
+        if (inst is null) return;
+        var n = ModUpdateService.Undo(inst.GameDir);
+        UserNotice.Info(n > 0 ? $"已撤回 {n} 个模组" : "没有可撤回的备份");
+        Ext($"已撤回 {n} 个模组");
+    }
+
+    // 5. 皮肤披风 3D 预览
+    [RelayCommand]
+    private async Task ExtPickSkinAsync()
+    {
+        var path = await _storage.SelectFile("选择皮肤 PNG");
+        if (string.IsNullOrWhiteSpace(path)) return;
+        SkinPath = SkinCapeService.SetLocalSkin(path);
+        UserNotice.Success("皮肤已载入预览");
+        Ext("皮肤预览已更新");
+    }
+
+    [RelayCommand]
+    private async Task ExtPickCapeAsync()
+    {
+        var path = await _storage.SelectFile("选择披风 PNG");
+        if (string.IsNullOrWhiteSpace(path)) return;
+        CapePath = SkinCapeService.SetLocalCape(path);
+        UserNotice.Success("披风已载入预览");
+        Ext("披风预览已更新");
+    }
+
+    [RelayCommand]
+    private async Task ExtUploadSkinAsync()
+    {
+        var accounts = await _accounts.GetAllAccountsAsync();
+        var msa = accounts.OfType<MsaAccount>().FirstOrDefault();
+        if (msa is null) { UserNotice.Warn("需要先登录微软正版账号"); return; }
+        var path = await _storage.SelectFile("选择要上传的皮肤 PNG");
+        if (string.IsNullOrWhiteSpace(path)) return;
+        var (ok, msg) = await SkinCapeService.UploadSkinAsync(msa, path);
+        if (ok) UserNotice.Success(msg); else UserNotice.Error(msg);
+        Ext(msg);
+    }
+
+    // 6. 服务器列表
+    [RelayCommand]
+    private void ExtRefreshServers()
+    {
+        var inst = CurrentInstance();
+        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
+        Servers.Clear();
+        foreach (var s in ServerListService.Load(inst)) Servers.Add(s);
+        Ext($"servers.dat 中有 {Servers.Count} 个服务器");
+    }
+
+    [RelayCommand]
+    private void ExtAddServer()
+    {
+        var inst = CurrentInstance();
+        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
+        if (string.IsNullOrWhiteSpace(ServerIp)) { UserNotice.Warn("请填服务器地址"); return; }
+        var list = ServerListService.Add(inst, new ServerEntry(
+            string.IsNullOrWhiteSpace(ServerName) ? ServerIp : ServerName, ServerIp));
+        Servers.Clear(); foreach (var s in list) Servers.Add(s);
+        UserNotice.Success("服务器已写入 servers.dat");
+        Ext("已添加服务器 " + ServerIp);
+    }
+
+    [RelayCommand]
+    private void ExtRemoveServer(string? ip)
+    {
+        var inst = CurrentInstance();
+        if (inst is null || string.IsNullOrWhiteSpace(ip)) return;
+        var list = ServerListService.Remove(inst, ip);
+        Servers.Clear(); foreach (var s in list) Servers.Add(s);
+        Ext("已移除服务器 " + ip);
+    }
+
+    // 7. 自动更新
+    [RelayCommand]
+    private async Task ExtDownloadUpdateAsync()
+    {
+        var check = await UpdateCheckService.CheckAsync();
+        Ext(check.Message);
+        var result = await UpdateCheckService.DownloadAsync(check);
+        if (result.Ok) { UserNotice.Success(result.Message); UpdateCheckService.OpenDownloadFolder(); }
+        else _notify.Warning(result.Message);
     }
 
     // ---------------- 开源协议：内嵌原文，单文件发布后依然可见 ----------------
@@ -568,6 +794,7 @@ public partial class SetupSubViewModel : ViewModelBase
         14 => "开源协议",
         8 => "检查更新",
         6 => "反馈",
+        22 => "扩展功能",
         5 => "运行日志",
         _ => "设置"
     };

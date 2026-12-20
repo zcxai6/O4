@@ -166,6 +166,25 @@ public sealed class WindowDebugBridge : IDisposable
                     sb1.Append('}');
                     return sb1.ToString();
                 }
+                case "/ext":
+                {
+                    if (method == "POST")
+                    {
+                        var d = Parse(body);
+                        var cat = d.TryGetValue("category", out var c) && c.ValueKind == System.Text.Json.JsonValueKind.Number
+                            ? c.GetInt32() : 22;
+                        CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<SetupSession>()
+                            !.Category = cat;
+                    }
+                    var session = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<SetupSession>();
+                    var panel = win.GetVisualDescendants().OfType<Control>()
+                        .FirstOrDefault(c => c.Name == "ExtensionsPanel");
+                    var caps = win.FindControl<Control>("NavCapsule");
+                    return "{\"ok\":true,\"category\":" + (session?.Category ?? -1)
+                           + ",\"panel\":\"" + (panel is null ? "null" : panel.GetType().Name) + "\""
+                           + ",\"visible\":" + (panel?.IsVisible == true ? "true" : "false")
+                           + ",\"capsule\":" + (caps is null ? "false" : "true") + "}";
+                }
                 case "/capsule":
                 {
                     var cap = win.FindControl<Control>("NavCapsule");

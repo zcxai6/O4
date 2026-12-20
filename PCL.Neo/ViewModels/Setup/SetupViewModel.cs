@@ -25,6 +25,7 @@ public partial class SetupViewModel : ViewModelBase
         new() { Id = 11, Title = "语言", Icon = PclIcons.Globe },
         new() { Id = 12, Title = "后台设置", Icon = PclIcons.Gear },
         new() { Id = 13, Title = "下载设置", Icon = PclIcons.Download },
+        new() { Id = 22, Title = "扩展功能", Icon = PclIcons.Cube },
 
         new() { Id = int.MinValue, Title = "关于", IsHeader = true },
         new() { Id = 4, Title = "关于与鸣谢", Icon = PclIcons.Info },
