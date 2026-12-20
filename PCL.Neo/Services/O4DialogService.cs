@@ -11,7 +11,7 @@ using PCL.Neo.Controls;
 namespace PCL.Neo.Services;
 
 /// <summary>弹窗请求：标题、正文、按钮文字（1~3 个）、是否警告态。</summary>
-public sealed record DialogRequest(string Title, string Text, string[] Buttons, bool IsWarn = false)
+public sealed record DialogRequest(string Title, string Text, string[] Buttons, bool IsWarn = false, string Key = "")
 {
     public static DialogRequest Ok(string title, string text, bool warn = false) =>
         new(title, text, ["确定"], warn);
@@ -31,6 +31,8 @@ public sealed class O4DialogService
     private Panel? _layer;
     private readonly Queue<(DialogRequest Request, TaskCompletionSource<string> Tcs)> _queue = new();
     private bool _showing;
+    private Action<string>? _closeCurrent;
+    private string _currentKey = "";
 
     public void Attach(Panel layer)
     {
@@ -38,6 +40,18 @@ public sealed class O4DialogService
         // 窗口 Loaded 之前发出的弹窗请求会留在队列里，这里补派发，
         // 否则调用方 await ShowAsync 会一直挂起。
         _ = DrainAsync();
+    }
+
+    /// <summary>按 Key 关闭当前显示的弹窗（比如登录成功后自动收起设备码弹窗）。只作用于当前那一个。</summary>
+    public void CloseByKey(string key)
+    {
+        if (string.IsNullOrEmpty(key) || _currentKey != key) return;
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => CloseByKey(key));
+            return;
+        }
+        _closeCurrent?.Invoke("");
     }
 
     /// <summary>显示弹窗并等待用户选择，返回按下的按钮文字（关闭时返回空串）。</summary>
@@ -127,8 +141,12 @@ public sealed class O4DialogService
             if (tcs.Task.IsCompleted) return;
             layer.Children.Clear();
             layer.IsVisible = false;
+            _closeCurrent = null;
+            _currentKey = "";
             tcs.TrySetResult(result);
         }
+        _closeCurrent = Close;
+        _currentKey = request.Key;
 
         for (var i = 0; i < request.Buttons.Length && i < 3; i++)
         {

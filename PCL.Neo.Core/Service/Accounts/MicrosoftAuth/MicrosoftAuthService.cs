@@ -3,7 +3,6 @@ using PCL.Neo.Core.Service.Accounts.OAuthService;
 using PCL.Neo.Core.Service.Accounts.OAuthService.Exceptions;
 using PCL.Neo.Core.Service.Accounts.Storage;
 using PCL.Neo.Core.Utils;
-using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Reactive.Linq;
 using System.Text.Json;
@@ -27,8 +26,10 @@ public class MicrosoftAuthService : IMicrosoftAuthService
 
             var deviceCodeInfo = deviceCodeResult.Value;
 
-            // show for user and open browser
-            OpenBrowserAsync(deviceCodeInfo.VerificationUri);
+            // 只把设备码与验证网址交给 UI 层呈现，Core 不再自动开浏览器。
+            // 参考 PCL-CE 的 MyMsgLoginViewModel：登录弹窗里给 UserCode + Website，
+            // 由用户自己决定何时打开；无条件 Process.Start 会把浏览器抢到前台、
+            // 把启动器盖住，且在 macOS/Linux 上抛异常会直接打断登录流。
             observer.OnNext(new DeviceFlowAwaitUser(deviceCodeInfo.UserCode, deviceCodeInfo.VerificationUri));
 
             // polling server
@@ -238,14 +239,4 @@ public class MicrosoftAuthService : IMicrosoftAuthService
         }
     }
 
-    private static void OpenBrowserAsync(string requiredUrl)
-    {
-        var processStartInfo =
-            new ProcessStartInfo
-            {
-                FileName = requiredUrl, UseShellExecute = true
-            }; // #WARN this method may cant run on linux and macos
-
-        Process.Start(processStartInfo);
-    }
 }

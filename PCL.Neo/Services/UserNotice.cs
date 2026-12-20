@@ -22,9 +22,12 @@ public static class UserNotice
     public static void Warn(string text) => Notify?.Warning(text);
     public static void Error(string text) => Notify?.Error(text);
 
-    /// <summary>需要用户决策的提示，返回按下的按钮文字（关闭时为空串）。</summary>
-    public static Task<string> AskAsync(string title, string text, string[] buttons, bool warn = false) =>
-        Dialogs?.ShowAsync(new DialogRequest(title, text, buttons, warn)) ?? Task.FromResult("");
+    /// <summary>需要用户决策的提示，返回按下的按钮文字（关闭时为空串）。带 key 的弹窗可被流程结束时自动收起。</summary>
+    public static Task<string> AskAsync(string title, string text, string[] buttons, bool warn = false, string key = "") =>
+        Dialogs?.ShowAsync(new DialogRequest(title, text, buttons, warn, key)) ?? Task.FromResult("");
+
+    /// <summary>流程结束时收起对应的弹窗，不误关其他弹窗。</summary>
+    public static void Close(string key) => Dialogs?.CloseByKey(key);
 
     /// <summary>只读确认框。</summary>
     public static Task<string> AlertAsync(string title, string text, bool warn = false) =>

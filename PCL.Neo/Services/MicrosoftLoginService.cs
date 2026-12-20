@@ -1,5 +1,7 @@
 using System;
+using System.Diagnostics;
 using System.Reactive.Disposables;
+using System.Threading.Tasks;
 using PCL.Neo.Core.Service.Accounts;
 using PCL.Neo.Core.Service.Accounts.MicrosoftAuth;
 
@@ -14,6 +16,7 @@ public sealed class MicrosoftLoginService : IDisposable
 {
     private readonly IAccountService _accounts;
     private CompositeDisposable? _subscription;
+    private const string LoginDialogKey = "ms-login";
 
     public MicrosoftLoginService(IAccountService accounts)
     {
@@ -94,12 +97,42 @@ public sealed class MicrosoftLoginService : IDisposable
         }
     }
 
+    /// <summary>设备码弹窗：PCL-CE 的 MyMsgLoginViewModel 做法，Core 不抢浏览器焦点。</summary>
+    private async Task ShowDeviceCodeAsync(string code, string uri)
+    {
+        var choice = await UserNotice.AskAsync("微软账号登录",
+            $"设备码：{code}\n\n在浏览器打开下面的网址、输入设备码完成验证，然后回到启动器等待：\n{uri}",
+            ["打开验证网址", "复制设备码", "关闭"], key: LoginDialogKey);
+        if (choice == "打开验证网址")
+            OpenVerificationUri(uri);
+        else if (choice == "复制设备码")
+        {
+            var copied = await FeedbackService.CopyToClipboardAsync(code);
+            if (copied) UserNotice.Success("设备码已复制，去浏览器粘贴即可");
+            else UserNotice.Warn("复制失败，请手动记下设备码");
+        }
+    }
+
+    /// <summary>只有用户主动点开时才碰浏览器，且失败要给出红色通知而不是打断登录流。</summary>
+    internal static void OpenVerificationUri(string uri)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            UserNotice.Error($"打开验证网址失败：{ex.Message}");
+        }
+    }
+
     /// <summary>失败统一出口：清掉登录中状态、状态卡片复位、红色通知 + 日志。</summary>
     private void Fail(string text, Action<string>? log = null)
     {
         IsLogging = false;
         LoginSucceeded = false;
         StatusText = "尚未登录";
+        UserNotice.Close(LoginDialogKey);
         UserNotice.Error(text);
         log?.Invoke(text);
         Raise();
@@ -110,6 +143,7 @@ public sealed class MicrosoftLoginService : IDisposable
     {
         IsLogging = false;
         StatusText = "尚未登录";
+        UserNotice.Close(LoginDialogKey);
         UserNotice.Warn(text);
         log?.Invoke(text);
         Raise();
@@ -124,7 +158,10 @@ public sealed class MicrosoftLoginService : IDisposable
             case DeviceFlowAwaitUser awaitUser:
                 UserCode = awaitUser.UserCode;
                 VerificationUri = awaitUser.VerificationUri;
-                StatusText = "请在浏览器打开验证网址，输入设备码完成登录";
+                StatusText = "设备码已就绪，按弹窗提示完成验证";
+                // PCL-CE 风格：弹窗里给设备码和网址，用户自己点开浏览器。
+                // 不 await，轮询照常进行，弹窗等用户操作即可。
+                _ = ShowDeviceCodeAsync(awaitUser.UserCode, awaitUser.VerificationUri);
                 break;
             case DeviceFlowPolling:
                 StatusText = "已收到设备码，正在等待你在浏览器确认…";
@@ -135,6 +172,7 @@ public sealed class MicrosoftLoginService : IDisposable
             case DeviceFlowSucceeded succeeded:
                 IsLogging = false;
                 LoginSucceeded = true;
+                UserNotice.Close(LoginDialogKey); // 收起设备码弹窗，别让模态遮罩挡住成功提示
                 try
                 {
                     await _accounts.SaveAccountAsync(succeeded.Account);

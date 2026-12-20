@@ -85,14 +85,7 @@ public partial class SetupSubViewModel : ViewModelBase
     private async Task OpenMicrosoftVerifyUrlAsync()
     {
         if (string.IsNullOrWhiteSpace(MsVerificationUri)) return;
-        try
-        {
-            Process.Start(new ProcessStartInfo(MsVerificationUri) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            _log.Error($"打开验证网址失败：{ex.Message}");
-        }
+        MicrosoftLoginService.OpenVerificationUri(MsVerificationUri);
         await Task.CompletedTask;
     }
 
