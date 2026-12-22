@@ -239,13 +239,6 @@ public partial class SetupSubViewModel : ViewModelBase
         ["PCL2 蓝 · 214", "靛紫 · 260", "青绿 · 175", "草绿 · 120", "暖橙 · 30", "玫红 · 340"];
 
     /// <summary>解析预设项里的色相数字。</summary>
-    [RelayCommand]
-    private void ApplyHuePreset(string? preset)
-    {
-        var space = preset?.LastIndexOf('·') ?? -1;
-        if (space < 0 || !int.TryParse(preset![(space + 1)..].Trim(), out var hue)) return;
-        ThemeHue = hue;
-    }
 
     public string AccentColorHex
     {
@@ -307,8 +300,6 @@ public partial class SetupSubViewModel : ViewModelBase
     }
 
     /// <summary>字体预设按钮；空串代表系统默认字体。</summary>
-    [RelayCommand]
-    private void ApplyFontPreset(string? font) => FontFamilyName = font ?? string.Empty;
 
     public double FontSizeScale
     {
@@ -337,18 +328,6 @@ public partial class SetupSubViewModel : ViewModelBase
     }
 
     /// <summary>一键回到 PCL2 蓝 + 默认字体 / 字号 / 动画。</summary>
-    [RelayCommand]
-    private void ResetAppearance()
-    {
-        Settings.ThemeHue = 214;
-        Settings.AccentColorHex = string.Empty;
-        Settings.BackgroundColorHex = string.Empty;
-        Settings.FontFamilyName = string.Empty;
-        Settings.FontSizeScale = 1.0;
-        Settings.EnablePageAnimation = true;
-        Settings.EnableAnimation = true;
-        _log.Info("外观已恢复默认（PCL2 蓝）");
-    }
 
     public bool IsLaunch => Panel == 0;
     public bool IsJava => Panel == 9;
@@ -411,13 +390,6 @@ public partial class SetupSubViewModel : ViewModelBase
         "数值越大占带宽越多，网络不稳时调小反而更顺。";
 
     /// <summary>清空已结束的后台下载记录（真实操作，不是占位开关）。</summary>
-    [RelayCommand]
-    private void ClearFinishedDownloads()
-    {
-        _downloads.ClearFinished();
-        OnPropertyChanged(nameof(BackgroundDownloadStatus));
-        _log.Info("已清理已完成的后台下载记录");
-    }
 
     /// <summary>Slider 绑定需要 double，落盘仍按 int 存。</summary>
     public double MaxMemoryMb
@@ -660,32 +632,8 @@ public partial class SetupSubViewModel : ViewModelBase
     }
 
     /// <summary>打开日志文件（系统默认程序）。</summary>
-    [RelayCommand]
-    private void OpenLogFile()
-    {
-        try
-        {
-            if (!File.Exists(LogService.LogFile))
-            {
-                _log.Info("日志文件尚未生成");
-                return;
-            }
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = LogService.LogFile,
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            _log.Error($"打开日志文件失败：{ex.Message}");
-        }
-    }
 
     /// <summary>清空面板里的日志行（磁盘上的历史保留）。</summary>
-    [RelayCommand]
-    private void ClearLog() => _log.Clear();
 
     /// <summary>页面被换掉时解绑会话订阅与设置变更订阅，避免旧实例持续收到通知；同时关闭 Messenger 接收。</summary>
     public override void Dispose()
@@ -698,16 +646,4 @@ public partial class SetupSubViewModel : ViewModelBase
     }
 
     /// <summary>把当前日志复制到剪贴板，方便贴到反馈里。</summary>
-    [RelayCommand]
-    private async Task CopyLog()
-    {
-        var text = string.Join(Environment.NewLine,
-            _log.Lines.Select(l => $"[{l.Time}] {l.Level} {l.Text}"));
-        if (text.Length == 0) text = "(暂无日志)";
-
-        var window = (Avalonia.Application.Current?.ApplicationLifetime
-            as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-        var clipboard = window?.Clipboard;
-        if (clipboard is not null) await clipboard.SetTextAsync(text);
-    }
 }
