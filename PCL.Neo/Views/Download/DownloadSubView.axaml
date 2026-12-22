@@ -34,7 +34,7 @@
     <Panel x:Name="Root">
         <!-- ==================== 原版版本列表 ==================== -->
         <Grid
-            Margin="25,10,25,15"
+            Margin="32,10,25,15"
             IsVisible="{Binding ShowVersionList}"
             RowDefinitions="Auto,Auto,*,Auto,Auto">
             <Grid ColumnDefinitions="*,Auto">
@@ -98,7 +98,7 @@
                                     IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
                                 <TextBlock
                                     Grid.Column="1"
-                                    Margin="10,0,0,0"
+                                    Margin="16,0,0,0"
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize13}"
                                     Text="{Binding Id}" />

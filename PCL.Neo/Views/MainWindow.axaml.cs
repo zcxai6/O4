@@ -27,7 +27,7 @@ namespace PCL.Neo.Views;
 public partial class MainWindow : Window
 {
     /// <summary>页面切换动画时长（PCL 的切换是短促淡入，不宜过长）。</summary>
-    private static readonly TimeSpan NavAnimationDuration = TimeSpan.FromMilliseconds(160);
+    private static readonly TimeSpan NavAnimationDuration = TimeSpan.FromMilliseconds(110);
 
     /// <summary>
     /// 页面切换过渡：只用纯淡入淡出（Avalonia 12 原生 API）。
@@ -524,9 +524,9 @@ public partial class MainWindow : Window
         var mainWindowCompositionVisual = ElementComposition.GetElementVisual(GridRoot)!;
         var compositor = mainWindowCompositionVisual.Compositor;
 
-        // 参照 PCL：窗口入场只做 180ms 淡入，不加 60px 上移 / 旋转过冲
+        // 参照 PCL：窗口入场只做淡入（用户要更快），不加 60px 上移 / 旋转过冲
         var opacityFrameAnimation = compositor.CreateScalarKeyFrameAnimation();
-        opacityFrameAnimation.Duration = TimeSpan.FromMilliseconds(180);
+        opacityFrameAnimation.Duration = TimeSpan.FromMilliseconds(130);
         opacityFrameAnimation.InsertKeyFrame(0f, 0f, new CubicEaseOut());
         opacityFrameAnimation.InsertKeyFrame(1f, 1f, new CubicEaseOut());
         opacityFrameAnimation.Target = "Opacity";
@@ -553,26 +553,26 @@ public partial class MainWindow : Window
 
         var opacityFrameAnimation = compositor.CreateScalarKeyFrameAnimation();
         opacityFrameAnimation.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
-        opacityFrameAnimation.DelayTime = TimeSpan.FromMilliseconds(40);
-        opacityFrameAnimation.Duration = TimeSpan.FromMilliseconds(140);
+        opacityFrameAnimation.DelayTime = TimeSpan.FromMilliseconds(25);
+        opacityFrameAnimation.Duration = TimeSpan.FromMilliseconds(100);
         opacityFrameAnimation.InsertKeyFrame(0f, 1f, new QuadraticEaseOut());
         opacityFrameAnimation.InsertKeyFrame(1f, 0f, new QuadraticEaseOut());
         opacityFrameAnimation.Target = "Opacity";
 
         var rotateTransformAngleAnimation = compositor.CreateScalarKeyFrameAnimation();
-        rotateTransformAngleAnimation.Duration = TimeSpan.FromMilliseconds(180);
+        rotateTransformAngleAnimation.Duration = TimeSpan.FromMilliseconds(130);
         rotateTransformAngleAnimation.InsertKeyFrame(0f, 0f, new QuadraticEaseOut());
         rotateTransformAngleAnimation.InsertKeyFrame(1f, 0.0006f, new QuadraticEaseOut());
         rotateTransformAngleAnimation.Target = "RotationAngle";
 
         var translateTransformYAnimation = compositor.CreateVector3KeyFrameAnimation();
-        translateTransformYAnimation.Duration = TimeSpan.FromMilliseconds(180);
+        translateTransformYAnimation.Duration = TimeSpan.FromMilliseconds(130);
         translateTransformYAnimation.InsertKeyFrame(0f, new Vector3(0f, 0f, 0f), new QuadraticEaseOut());
         translateTransformYAnimation.InsertKeyFrame(1f, new Vector3(0f, 20f, 0f), new QuadraticEaseOut());
         translateTransformYAnimation.Target = "Offset";
 
         var scaleTransformAnimation = compositor.CreateVector3KeyFrameAnimation();
-        scaleTransformAnimation.Duration = TimeSpan.FromMilliseconds(180);
+        scaleTransformAnimation.Duration = TimeSpan.FromMilliseconds(130);
         scaleTransformAnimation.InsertKeyFrame(0f, new Vector3(1f, 1f, 1f), new QuadraticEaseOut());
         scaleTransformAnimation.InsertKeyFrame(1f, new Vector3(0.88f, 0.88f, 1f), new QuadraticEaseOut());
         scaleTransformAnimation.Target = "Scale";

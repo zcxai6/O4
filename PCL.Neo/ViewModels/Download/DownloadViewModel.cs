@@ -53,6 +53,26 @@ public partial class DownloadViewModel : ViewModelBase
         _session.Category = 1;
     }
 
+    /// <summary>
+    /// 共享蓝条的 Y 位置（相对 Panel 顶）。StackPanel 上边距 12，分组标题高 30、
+    /// 可点项高 36，蓝条高 24 且垂直居中，所以偏移 = 12 + 累加高度 + 6。
+    /// XAML 里对 TranslateTransform.Y 加过渡，切换时蓝条平滑滑下来而非闪现。
+    /// </summary>
+    public double IndicatorY
+    {
+        get
+        {
+            const double top = 12;
+            double y = top;
+            foreach (var item in Items)
+            {
+                if (item.IsSelected) return y + 6;
+                y += item.IsHeader ? 30 : 36;
+            }
+            return top + 6;
+        }
+    }
+
     /// <summary>点击分类：切换选中态并通知右侧面板。</summary>
     public void Select(DownloadCategory category)
     {
@@ -61,5 +81,6 @@ public partial class DownloadViewModel : ViewModelBase
         foreach (var i in Items) i.IsSelected = false;
         category.IsSelected = true;
         _session.Category = category.Id;
+        OnPropertyChanged(nameof(IndicatorY));
     }
 }

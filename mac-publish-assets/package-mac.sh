@@ -45,6 +45,13 @@ package_arch() {
     cp "$ICON_FILE" "$RES_DIR/PCL.Neo.icns"
     cp -a "$PUBLISH_DIR/"* "$APP_NAME/Contents/MacOS/"
 
+    # 自动更新替换脚本：APP 下载更新包后拉起它，自己退出，由它替换 APP 再重启
+    if [ -f "$ASSETS_DIR/apply-update.sh" ]; then
+        cp "$ASSETS_DIR/apply-update.sh" "$RES_DIR/apply-update.sh"
+        chmod +x "$RES_DIR/apply-update.sh"
+        echo "[OK] 已内置自动更新替换脚本 -> $RES_DIR/apply-update.sh"
+    fi
+
     # 开源协议随包分发：应用内「设置 → 开源协议」展示的是同一份原文
     for LIC in LICENSE LICENSE.Core; do
         if [ -f "$ASSETS_DIR/../$LIC" ]; then

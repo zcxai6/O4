@@ -39,53 +39,69 @@
     <!--  宽度 180 是 PCL2 下载页侧栏的标准宽度；左对齐，避免被拉伸时文字居中  -->
     <Grid Width="180" HorizontalAlignment="Left">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,12,0,12">
-                <ItemsControl ItemsSource="{Binding Items}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:DownloadCategory">
-                            <Panel>
-                                <TextBlock
-                                    Margin="13,10,5,4"
-                                    FontSize="{DynamicResource FontSize12}"
-                                    Foreground="{DynamicResource ColorBrush1}"
-                                    IsVisible="{Binding IsHeader}"
-                                    Opacity="0.6"
-                                    Text="{Binding Title}" />
+            <Panel>
+                <StackPanel Margin="0,12,0,12" Name="NavList">
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DownloadCategory">
+                                <Panel>
+                                    <TextBlock
+                                        Margin="13,10,5,4"
+                                        FontSize="{DynamicResource FontSize12}"
+                                        Foreground="{DynamicResource ColorBrush1}"
+                                        IsVisible="{Binding IsHeader}"
+                                        Opacity="0.6"
+                                        Text="{Binding Title}" />
 
-                                <Border
-                                    Classes="nav-item"
-                                    Classes.selected="{Binding IsSelected}"
-                                    Height="36"
-                                    IsVisible="{Binding Interactive}"
-                                    Tapped="OnItemTapped">
-                                    <Grid ColumnDefinitions="2,32,*">
-                                        <Border
-                                            Width="2"
-                                            Margin="0,6"
-                                            Background="{DynamicResource ColorBrush3}"
-                                            CornerRadius="1"
-                                            IsVisible="{Binding IsSelected}" />
-                                        <Path
-                                            Grid.Column="1"
-                                            Width="16"
-                                            Height="16"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            Data="{Binding Icon}"
-                                            Stretch="Uniform"
-                                            StrokeThickness="1.6" />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            FontSize="{DynamicResource FontSize13}"
-                                            Text="{Binding Title}" />
-                                    </Grid>
-                                </Border>
-                            </Panel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+                                    <Border
+                                        Classes="nav-item"
+                                        Classes.selected="{Binding IsSelected}"
+                                        Height="36"
+                                        IsVisible="{Binding Interactive}"
+                                        Tapped="OnItemTapped">
+                                        <Grid ColumnDefinitions="2,32,*">
+                                            <Path
+                                                Grid.Column="1"
+                                                Width="16"
+                                                Height="16"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Data="{Binding Icon}"
+                                                Stretch="Uniform"
+                                                StrokeThickness="1.6" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                VerticalAlignment="Center"
+                                                FontSize="{DynamicResource FontSize13}"
+                                                Text="{Binding Title}" />
+                                        </Grid>
+                                    </Border>
+                                </Panel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!--  共享蓝条：始终只有一条，选中项变化时 Y 平滑过渡，从上一个位置滑下来  -->
+                <Border
+                    Width="2"
+                    Height="24"
+                    Margin="0,0,0,0"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource ColorBrush3}"
+                    CornerRadius="1"
+                    IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                        <TranslateTransform Y="{Binding IndicatorY}">
+                            <TranslateTransform.Transitions>
+                                <Transitions>
+                                    <DoubleTransition Property="Y" Duration="0:0:0.18" />
+                                </Transitions>
+                            </TranslateTransform.Transitions>
+                        </TranslateTransform>
+                    </Border.RenderTransform>
+                </Border>
+            </Panel>
         </ScrollViewer>
     </Grid>
 </UserControl>

@@ -15,7 +15,7 @@ public partial class SetupSubView : UserControl
     private SetupSubViewModel? _vm;
 
     /// <summary>分类淡入时长（PCL 的切换是短促淡入，不宜过长）。</summary>
-    private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(180);
+    private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(120);
 
     public SetupSubView()
     {

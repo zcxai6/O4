@@ -1,0 +1,6 @@
+{
+  "version": "1.0.0",
+  "url": "https://github.com/zcxai6/O4/releases/download/v{version}/PCL.Neo-{arch}.zip",
+  "sha256": "",
+  "notes": "发布新版本时把 version 改高、上传对应架构的 PCL.Neo-arm64.zip / PCL.Neo-x64.zip，并填写 sha256。"
+}

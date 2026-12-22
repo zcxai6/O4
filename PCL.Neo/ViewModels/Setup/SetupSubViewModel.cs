@@ -357,14 +357,20 @@ public partial class SetupSubViewModel : ViewModelBase
     public bool IsExtensions => Panel == 22;
     public bool IsInfo => !IsLaunch && !IsJava && !IsUi && !IsBackground && !IsDownloadSettings && !IsLicense && !IsLog && !IsAccount && !IsUpdate && !IsFeedback && !IsExtensions;
 
-    // ---------------- 检查更新 ----------------
+    // ---------------- 检查更新（自动更新唯一入口，已合并扩展功能里的重复项） ----------------
     [ObservableProperty] private string _updateStatus = $"当前版本 {UpdateCheckService.CurrentVersion}，点「检查更新」查看是否有新版本。";
+
+    [ObservableProperty] private bool _hasUpdate;
+
+    private UpdateCheckResult? _lastUpdateResult;
 
     [RelayCommand]
     private async Task CheckUpdateAsync()
     {
         UpdateStatus = "正在检查更新…";
         var result = await UpdateCheckService.CheckAsync();
+        _lastUpdateResult = result;
+        HasUpdate = result.HasUpdate;
         UpdateStatus = result.Message;
         _log.Info($"检查更新：{result.Message}");
         if (result.HasUpdate) _notify.Warning($"发现新版本 {result.LatestVersion}");
@@ -379,6 +385,30 @@ public partial class SetupSubViewModel : ViewModelBase
             UpdateStatus = "";
             _notify.Error("打开发布页失败，请检查网络或默认浏览器设置");
         }
+    }
+
+    /// <summary>一键更新：下载更新包 → 写更新数据 → 拉起替换脚本 → APP 退出后自动替换重启。</summary>
+    [RelayCommand]
+    private async Task ApplyUpdateAsync()
+    {
+        var check = _lastUpdateResult ?? await UpdateCheckService.CheckAsync();
+        if (!check.HasUpdate)
+        {
+            UserNotice.Success("已是最新版本，无需更新");
+            return;
+        }
+        UpdateStatus = "正在下载更新包…";
+        var (ok, message, file) = await UpdateCheckService.DownloadAsync(check);
+        if (!ok)
+        {
+            UpdateStatus = message;
+            _notify.Error(message);
+            return;
+        }
+        var applied = UpdateCheckService.ApplyUpdateAndExit(file);
+        UpdateStatus = applied.Message;
+        if (applied.Ok) UserNotice.Success(applied.Message);
+        else _notify.Error(applied.Message);
     }
 
     // ---------------- 反馈 ----------------
@@ -629,15 +659,14 @@ public partial class SetupSubViewModel : ViewModelBase
         Ext("已移除服务器 " + ip);
     }
 
-    // 7. 自动更新
+    // 7. 自动更新：统一走侧栏「检查更新」页的 ApplyUpdate（下载→写数据→退出→脚本替换）
     [RelayCommand]
     private async Task ExtDownloadUpdateAsync()
     {
-        var check = await UpdateCheckService.CheckAsync();
-        Ext(check.Message);
-        var result = await UpdateCheckService.DownloadAsync(check);
-        if (result.Ok) { UserNotice.Success(result.Message); UpdateCheckService.OpenDownloadFolder(); }
-        else _notify.Warning(result.Message);
+        Ext("自动更新已合并到侧栏「检查更新」，正在跳转…");
+        await CheckUpdateAsync();
+        if (HasUpdate) await ApplyUpdateAsync();
+        else UserNotice.Success("已是最新版本，无需更新");
     }
 
     // ---------------- 开源协议：内嵌原文，单文件发布后依然可见 ----------------

@@ -23,7 +23,7 @@
                         Background="{DynamicResource ColorBrush3}"
                         CornerRadius="6"
                         Effect="blur(6)"
-                        Margin="-2,-2,-2,-3"
+                        Margin="-5,-2,-5,-3"
                         Name="BorderShadow"
                         Opacity="0.06">
                         <Border.Transitions>

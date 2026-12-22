@@ -788,7 +788,7 @@
                     </controls:MyCard>
                 </StackPanel>
 
-                <!--  检查更新  -->
+                <!--  检查更新（自动更新唯一入口）  -->
                 <StackPanel IsVisible="{Binding IsUpdate}" Spacing="14">
                     <controls:MyCard Title="检查更新">
                         <StackPanel Margin="20,46,20,16" Spacing="10">
@@ -807,13 +807,19 @@
                                 <controls:MyButton
                                     Width="110"
                                     Height="30"
+                                    Command="{Binding ApplyUpdateCommand}"
+                                    IsVisible="{Binding HasUpdate}"
+                                    Text="一键更新" />
+                                <controls:MyButton
+                                    Width="110"
+                                    Height="30"
                                     Command="{Binding OpenUpdateReleaseCommand}"
                                     Text="打开发布页" />
                             </StackPanel>
                             <TextBlock
                                 FontSize="{DynamicResource FontSize11}"
                                 Foreground="{DynamicResource ColorBrushGray3}"
-                                Text="当前为私人仓库构建，自动检查依赖外部版本源；未配置时会提示手动查看发布页。"
+                                Text="发现新版本后点「一键更新」：启动器会自动下载更新包、退出并由替换脚本安装新版本，无需手动操作。"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </controls:MyCard>
@@ -1049,14 +1055,14 @@
                             <TextBlock
                                 FontSize="{DynamicResource FontSize11}"
                                 Foreground="{DynamicResource ColorBrushGray3}"
-                                Text="检查版本源并下载校验更新包；macOS 的 .app 需在关闭启动器后手动替换。"
+                                Text="自动更新已统一到侧栏「检查更新」页：检查、下载、安装一步完成。"
                                 TextWrapping="Wrap" />
                             <controls:MyButton
                                 Width="160"
                                 Height="30"
                                 HorizontalAlignment="Left"
                                 Command="{Binding ExtDownloadUpdateCommand}"
-                                Text="检查并下载更新" />
+                                Text="前往检查更新" />
                         </StackPanel>
                     </controls:MyCard>
                 </StackPanel>
