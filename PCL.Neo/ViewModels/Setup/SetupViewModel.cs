@@ -18,7 +18,8 @@ public partial class SetupViewModel : ViewModelBase
     [
         new() { Id = 0, Title = "启动选项", Icon = PclIcons.Rocket, IsSelected = true },
         new() { Id = 21, Title = "账号", Icon = PclIcons.Bubbles },
-        new() { Id = 9, Title = "Java 与内存", Icon = PclIcons.Coffee }
+        new() { Id = 9, Title = "Java 与内存", Icon = PclIcons.Coffee },
+        new() { Id = 23, Title = "获取完整版", Icon = PclIcons.Download }
     ];
 
     public SetupViewModel(SetupSession session)

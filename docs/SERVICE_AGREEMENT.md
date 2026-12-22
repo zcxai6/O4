@@ -50,7 +50,7 @@
 
   | 平台 | 位置 |
   | --- | --- |
-  | macOS | `~/Library/Application Support/PCL.Neo.dev/` |
+  | macOS | `~/Library/Application Support/PCL.o4-portable/` |
   | Windows / Linux | `<启动器可执行文件所在目录>/PCL.o4/` |
 
 - `settings.json` 保存偏好设置；`accounts.json` / `selected_account.txt` 保存账号相关数据。请自行保护这些文件的访问权限，不要在公开场合分享其内容。

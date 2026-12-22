@@ -42,7 +42,6 @@ public static class ShutdownCleanup
 
             // 2. 两个常驻后台服务
             Try("网络端口调试桥", () => provider.GetService<DebugBridgeService>()?.Stop(), log);
-            Try("陶瓦联机核心", () => provider.GetService<TaowaService>()?.Shutdown(), log);
 
             // 3. 兜底：登记表里任何还活着的非游戏子进程
             Try("子进程登记表", () => ChildProcessRegistry.KillAll(m => log?.Info(m)), log);

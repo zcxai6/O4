@@ -69,7 +69,7 @@
 
 | 平台 | 路径 |
 | --- | --- |
-| macOS | `~/Library/Application Support/PCL.Neo.dev/` |
+| macOS | `~/Library/Application Support/PCL.o4-portable/` |
 | Windows / Linux | `<启动器可执行文件所在目录>/PCL.o4/` |
 
 配置、账号、日志都在上表目录内；游戏本体与下载缓存跟随「游戏目录」设置，不混在配置目录里。

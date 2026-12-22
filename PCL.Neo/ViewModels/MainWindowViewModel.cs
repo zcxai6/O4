@@ -11,10 +11,7 @@ using PCL.Neo.Messages;
 using PCL.Neo.Services;
 using PCL.Neo.ViewModels.Home;
 using PCL.Neo.ViewModels.Download;
-using PCL.Neo.ViewModels.Online;
-using PCL.Neo.ViewModels.Other;
 using PCL.Neo.ViewModels.Setup;
-using PCL.Neo.Views.Online;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -153,8 +150,6 @@ public partial class MainWindowViewModel : ViewModelBase
     /// </summary>
     public async Task Navigate(int tag)
     {
-        if (tag is < 1 or > 5) return;
-
         CheckedBtn = tag;
         switch (tag)
         {
@@ -164,14 +159,8 @@ public partial class MainWindowViewModel : ViewModelBase
             case 2:
                 await NavigationService.GoToAsync<DownloadViewModel>();
                 break;
-            case 3:
-                await NavigationService.GoToAsync<OnlineViewModel>();
-                break;
             case 4:
                 await NavigationService.GoToAsync<SetupViewModel>();
-                break;
-            case 5:
-                await NavigationService.GoToAsync<OtherViewModel>();
                 break;
         }
     }
@@ -202,9 +191,7 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             HomeViewModel => 1,
             DownloadViewModel => 2,
-            OnlineViewModel => 3,
             SetupViewModel => 4,
-            OtherViewModel => 5,
             _ => 0
         };
 

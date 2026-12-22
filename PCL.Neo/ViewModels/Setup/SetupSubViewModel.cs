@@ -37,7 +37,6 @@ public partial class SetupSubViewModel : ViewModelBase
     private readonly SetupSession _session;
     private readonly StorageService _storage;
     private readonly LogService _log;
-    private readonly TaowaService _taowa;
     private readonly DownloadManager _downloads;
     private readonly DebugBridgeService _debugBridge;
     private readonly MicrosoftLoginService _msLogin;
@@ -91,7 +90,20 @@ public partial class SetupSubViewModel : ViewModelBase
         { UserNotice.Warn("请先填写 Microsoft OAuth client_id"); return; }
         OAuthData.FormUrlReqData.SetClientId(MsClientId);
         UserNotice.Success("Microsoft client_id 已保存");
-        Ext("已保存 Microsoft OAuth client_id");
+    }
+
+    /// <summary>便携版入口：打开 GitHub 仓库，用户可自行下载完整版源码或安装包。</summary>
+    [RelayCommand]
+    private void OpenGitHubRepo()
+    {
+        const string url = "https://github.com/zcxai6/O4";
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url)
+            { UseShellExecute = true });
+            UserNotice.Info("已打开发布仓库，可自行下载完整版");
+        }
+        catch (Exception ex) { UserNotice.Error("打开发布仓库失败：" + ex.Message); }
     }
 
     [RelayCommand]
@@ -115,7 +127,7 @@ public partial class SetupSubViewModel : ViewModelBase
     [ObservableProperty] private JavaEntry? _selectedJava;
 
     public SetupSubViewModel(SetupSession session, LauncherSettings settings, StorageService storage,
-        LogService log, TaowaService taowa, DownloadManager downloads, DebugBridgeService debugBridge,
+        LogService log, DownloadManager downloads, DebugBridgeService debugBridge,
         MicrosoftLoginService msLogin, NotifyService notify, IAccountService accounts)
     {
         _accounts = accounts;
@@ -123,7 +135,6 @@ public partial class SetupSubViewModel : ViewModelBase
         Settings = settings;
         _storage = storage;
         _log = log;
-        _taowa = taowa;
         _downloads = downloads;
         _debugBridge = debugBridge;
         _msLogin = msLogin;
@@ -158,14 +169,11 @@ public partial class SetupSubViewModel : ViewModelBase
             OnPropertyChanged(nameof(FontSizeScaleText));
             OnPropertyChanged(nameof(EnablePageAnimation));
             if (e.PropertyName == nameof(LauncherSettings.JavaPath)) SyncSelectedJava();
-            if (e.PropertyName == nameof(LauncherSettings.EnableDebugBridge))
-                OnPropertyChanged(nameof(ServiceStatusText));
         };
         Settings.PropertyChanged += _onSettingsChanged;
 
         // A 批次补完：状态文本不再只在切页时算一次，队列 / 陶瓦服务一有变化就刷新。
         _downloads.Changed += OnDownloadsChanged;
-        _taowa.Changed += OnTaowaChanged;
         _session.Changed += OnSessionChanged;
         IsActive = true;
         if (_panel == 4) _ = RefreshAboutAsync();
@@ -177,9 +185,6 @@ public partial class SetupSubViewModel : ViewModelBase
         OnPropertyChanged(nameof(BackgroundDownloadStatus));
         OnPropertyChanged(nameof(ConcurrencyHint));
     });
-
-    private void OnTaowaChanged() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        OnPropertyChanged(nameof(ServiceStatusText)));
 
     private void OnSessionChanged(int category)
     {
@@ -198,8 +203,8 @@ public partial class SetupSubViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsUpdate));
             OnPropertyChanged(nameof(IsFeedback));
             OnPropertyChanged(nameof(IsExtensions));
+            OnPropertyChanged(nameof(IsGitHub));
             OnPropertyChanged(nameof(IsInfo));
-            OnPropertyChanged(nameof(ServiceStatusText));
             OnPropertyChanged(nameof(BackgroundDownloadStatus));
             OnPropertyChanged(nameof(InfoTitle));
             OnPropertyChanged(nameof(InfoBody));
@@ -355,290 +360,8 @@ public partial class SetupSubViewModel : ViewModelBase
     public bool IsUpdate => Panel == 8;
     public bool IsFeedback => Panel == 6;
     public bool IsExtensions => Panel == 22;
-    public bool IsInfo => !IsLaunch && !IsJava && !IsUi && !IsBackground && !IsDownloadSettings && !IsLicense && !IsLog && !IsAccount && !IsUpdate && !IsFeedback && !IsExtensions;
-
-    // ---------------- 检查更新 ----------------
-    [ObservableProperty] private string _updateStatus = $"当前版本 {UpdateCheckService.CurrentVersion}，点「检查更新」查看是否有新版本。";
-
-    [RelayCommand]
-    private async Task CheckUpdateAsync()
-    {
-        UpdateStatus = "正在检查更新…";
-        var result = await UpdateCheckService.CheckAsync();
-        UpdateStatus = result.Message;
-        _log.Info($"检查更新：{result.Message}");
-        if (result.HasUpdate) _notify.Warning($"发现新版本 {result.LatestVersion}");
-        else _notify.Success("已是最新版本");
-    }
-
-    [RelayCommand]
-    private void OpenUpdateRelease()
-    {
-        if (!UpdateCheckService.OpenUrl(UpdateCheckService.ReleasePageUrl))
-        {
-            UpdateStatus = "";
-            _notify.Error("打开发布页失败，请检查网络或默认浏览器设置");
-        }
-    }
-
-    // ---------------- 反馈 ----------------
-    [ObservableProperty] private string _feedbackStatus = "选择一种反馈方式，环境信息会一并带上，方便定位问题。";
-
-    [RelayCommand]
-    private void OpenFeedbackIssue()
-    {
-        if (FeedbackService.OpenIssuePage())
-            FeedbackStatus = "已在浏览器打开新建 Issue 页面（已预填环境信息）。";
-        else
-        {
-            FeedbackStatus = "";
-            _notify.Error("打开反馈页失败，请检查网络或默认浏览器设置");
-        }
-    }
-
-    [RelayCommand]
-    private async Task CopyFeedbackInfoAsync()
-    {
-        var text = FeedbackService.EnvironmentInfo() + "\n最近日志：\n" + FeedbackService.RecentLogText();
-        var copied = await FeedbackService.CopyToClipboardAsync(text);
-        FeedbackStatus = copied
-            ? "环境信息与最近日志已复制到剪贴板。"
-            : "复制失败，可改用「打开日志文件」手动复制。";
-        if (copied) _notify.Success("环境信息与日志已复制");
-        else _notify.Error("复制失败，请手动打开日志");
-    }
-
-    [RelayCommand]
-    private void OpenFeedbackLog()
-    {
-        if (FeedbackService.OpenLogFile())
-            FeedbackStatus = "已打开日志文件。";
-        else
-        {
-            FeedbackStatus = "";
-            _notify.Warning("日志文件尚未生成或无法打开");
-        }
-    }
-
-    // ---------------- 扩展功能：7 项新能力的统一入口 ----------------
-    [ObservableProperty] private string _extStatus = "选择一个功能开始使用。";
-    [ObservableProperty] private string _yggServerUrl = "https://";
-    [ObservableProperty] private string _yggUsername = "";
-    [ObservableProperty] private string _yggPassword = "";
-    [ObservableProperty] private string _skinPath = "";
-    [ObservableProperty] private string _capePath = "";
-    [ObservableProperty] private string _serverName = "";
-    [ObservableProperty] private string _serverIp = "";
-    [ObservableProperty] private ServerEntry? _selectedServer;
-    public ObservableCollection<string> InstanceDetails { get; } = [];
-    public ObservableCollection<ModUpdateItem> ModUpdates { get; } = [];
-    public ObservableCollection<ServerEntry> Servers { get; } = [];
-
-    private GameInstance? CurrentInstance() =>
-        GameDirectoryResolver.Resolve(Settings.GameDirectory).Instances.FirstOrDefault();
-
-    private void Ext(string text)
-    {
-        ExtStatus = text;
-        _log.Info("[扩展功能] " + text);
-    }
-
-    // 1. 全套实例管理
-    [RelayCommand]
-    private async Task ExtInspectInstanceAsync()
-    {
-        var inst = CurrentInstance();
-        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
-        InstanceDetails.Clear();
-        InstanceDetails.Add(InstanceDetailService.Summary(inst));
-        foreach (var category in InstanceDetailService.Categories)
-        {
-            var items = InstanceDetailService.List(inst, category);
-            if (items.Count > 0) InstanceDetails.Add($"{category}：{items.Count} 项，第一项 {items[0].Name}");
-        }
-        var choice = await UserNotice.AskAsync("实例详情", string.Join("\n", InstanceDetails),
-            ["打开实例目录", "关闭"]);
-        if (choice == "打开实例目录") InstanceDetailService.Open(inst.GameDir);
-        Ext($"已扫描实例 {inst.Id}：{InstanceDetailService.Summary(inst)}");
-    }
-
-    [RelayCommand]
-    private void ExtBackupSave()
-    {
-        var inst = CurrentInstance();
-        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
-        var save = InstanceDetailService.List(inst, "saves").FirstOrDefault(e => e.Kind == "目录");
-        if (save is null) { UserNotice.Warn("这个实例还没有存档可备份"); return; }
-        var dest = InstanceDetailService.BackupSave(inst, save.Path);
-        UserNotice.Success("存档已备份：" + Path.GetFileName(dest));
-        Ext("已备份存档 " + save.Name);
-    }
-
-    // 2. 整合包导入导出
-    [RelayCommand]
-    private async Task ExtImportModpackAsync()
-    {
-        var path = await _storage.SelectFile("选择整合包（.mrpack / .zip）");
-        if (string.IsNullOrWhiteSpace(path)) return;
-        var inst = CurrentInstance();
-        if (inst is null) { UserNotice.Error("请先在设置里配置游戏目录并装一个版本"); return; }
-        try
-        {
-            var info = ModpackService.Inspect(path);
-            Ext($"正在导入 {info.Format}「{info.Name}」…");
-            var result = await ModpackService.ImportAsync(path, inst, s => ExtStatus = s);
-            if (result.Ok) UserNotice.Success(result.Message);
-            else UserNotice.Error(result.Message);
-            Ext(result.Message);
-        }
-        catch (Exception ex) { UserNotice.Error("整合包导入失败：" + ex.Message); }
-    }
-
-    [RelayCommand]
-    private async Task ExtExportModpackAsync()
-    {
-        var inst = CurrentInstance();
-        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
-        var dest = await _storage.SaveFile("导出整合包", inst.Id + "-modpack", "zip");
-        if (string.IsNullOrWhiteSpace(dest)) return;
-        ModpackService.Export(inst, dest);
-        UserNotice.Success("整合包已导出");
-        Ext("已导出到 " + dest);
-    }
-
-    // 3. 第三方 / 外置登录
-    [RelayCommand]
-    private async Task ExtYggdrasilLoginAsync()
-    {
-        if (string.IsNullOrWhiteSpace(YggUsername) || string.IsNullOrWhiteSpace(YggPassword))
-        { UserNotice.Warn("请填写外置登录的用户名和密码"); return; }
-        try
-        {
-            Ext("正在验证外置登录账号…");
-            var acc = await _accounts.ValidateYggdrasilAccountAsync(YggServerUrl.Trim(), YggUsername.Trim(), YggPassword);
-            await _accounts.SaveAccountAsync(acc);
-            await _accounts.SetSelectedAccountAsync(acc.Uuid);
-            YggPassword = "";
-            UserNotice.Success($"外置登录成功：{acc.GetDisplayName()}");
-            Ext($"外置登录成功：{acc.GetDisplayName()}（{acc.ServerName}）");
-        }
-        catch (Exception ex) { UserNotice.Error("外置登录失败：" + ex.Message); Ext("外置登录失败：" + ex.Message); }
-    }
-
-    // 4. 模组批量更新
-    [RelayCommand]
-    private async Task ExtCheckModUpdatesAsync()
-    {
-        var inst = CurrentInstance();
-        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
-        Ext("正在检查模组更新…");
-        var items = await ModUpdateService.CheckAsync(inst.GameDir, null, null, s => ExtStatus = s);
-        ModUpdates.Clear();
-        foreach (var i in items) ModUpdates.Add(i);
-        UserNotice.Info(items.Count == 0 ? "模组都是最新的" : $"发现 {items.Count} 个可更新模组");
-        Ext($"发现 {items.Count} 个可更新模组");
-    }
-
-    [RelayCommand]
-    private async Task ExtApplyModUpdatesAsync()
-    {
-        if (ModUpdates.Count == 0) { await ExtCheckModUpdatesAsync(); return; }
-        var inst = CurrentInstance();
-        if (inst is null) return;
-        var n = await ModUpdateService.ApplyAsync(ModUpdates.ToList(), s => ExtStatus = s);
-        UserNotice.Success($"已更新 {n} 个模组，旧文件在 mods/.o4-backup");
-        Ext($"已更新 {n} 个模组");
-        ModUpdates.Clear();
-    }
-
-    [RelayCommand]
-    private void ExtUndoModUpdates()
-    {
-        var inst = CurrentInstance();
-        if (inst is null) return;
-        var n = ModUpdateService.Undo(inst.GameDir);
-        UserNotice.Info(n > 0 ? $"已撤回 {n} 个模组" : "没有可撤回的备份");
-        Ext($"已撤回 {n} 个模组");
-    }
-
-    // 5. 皮肤披风 3D 预览
-    [RelayCommand]
-    private async Task ExtPickSkinAsync()
-    {
-        var path = await _storage.SelectFile("选择皮肤 PNG");
-        if (string.IsNullOrWhiteSpace(path)) return;
-        SkinPath = SkinCapeService.SetLocalSkin(path);
-        UserNotice.Success("皮肤已载入预览");
-        Ext("皮肤预览已更新");
-    }
-
-    [RelayCommand]
-    private async Task ExtPickCapeAsync()
-    {
-        var path = await _storage.SelectFile("选择披风 PNG");
-        if (string.IsNullOrWhiteSpace(path)) return;
-        CapePath = SkinCapeService.SetLocalCape(path);
-        UserNotice.Success("披风已载入预览");
-        Ext("披风预览已更新");
-    }
-
-    [RelayCommand]
-    private async Task ExtUploadSkinAsync()
-    {
-        var accounts = await _accounts.GetAllAccountsAsync();
-        var msa = accounts.OfType<MsaAccount>().FirstOrDefault();
-        if (msa is null) { UserNotice.Warn("需要先登录微软正版账号"); return; }
-        var path = await _storage.SelectFile("选择要上传的皮肤 PNG");
-        if (string.IsNullOrWhiteSpace(path)) return;
-        var (ok, msg) = await SkinCapeService.UploadSkinAsync(msa, path);
-        if (ok) UserNotice.Success(msg); else UserNotice.Error(msg);
-        Ext(msg);
-    }
-
-    // 6. 服务器列表
-    [RelayCommand]
-    private void ExtRefreshServers()
-    {
-        var inst = CurrentInstance();
-        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
-        Servers.Clear();
-        foreach (var s in ServerListService.Load(inst)) Servers.Add(s);
-        Ext($"servers.dat 中有 {Servers.Count} 个服务器");
-    }
-
-    [RelayCommand]
-    private void ExtAddServer()
-    {
-        var inst = CurrentInstance();
-        if (inst is null) { UserNotice.Error("游戏目录里还没有实例"); return; }
-        if (string.IsNullOrWhiteSpace(ServerIp)) { UserNotice.Warn("请填服务器地址"); return; }
-        var list = ServerListService.Add(inst, new ServerEntry(
-            string.IsNullOrWhiteSpace(ServerName) ? ServerIp : ServerName, ServerIp));
-        Servers.Clear(); foreach (var s in list) Servers.Add(s);
-        UserNotice.Success("服务器已写入 servers.dat");
-        Ext("已添加服务器 " + ServerIp);
-    }
-
-    [RelayCommand]
-    private void ExtRemoveServer(string? ip)
-    {
-        var inst = CurrentInstance();
-        if (inst is null || string.IsNullOrWhiteSpace(ip)) return;
-        var list = ServerListService.Remove(inst, ip);
-        Servers.Clear(); foreach (var s in list) Servers.Add(s);
-        Ext("已移除服务器 " + ip);
-    }
-
-    // 7. 自动更新
-    [RelayCommand]
-    private async Task ExtDownloadUpdateAsync()
-    {
-        var check = await UpdateCheckService.CheckAsync();
-        Ext(check.Message);
-        var result = await UpdateCheckService.DownloadAsync(check);
-        if (result.Ok) { UserNotice.Success(result.Message); UpdateCheckService.OpenDownloadFolder(); }
-        else _notify.Warning(result.Message);
-    }
+    public bool IsGitHub => Panel == 23;
+    public bool IsInfo => !IsLaunch && !IsJava && !IsUi && !IsBackground && !IsDownloadSettings && !IsLicense && !IsLog && !IsAccount && !IsUpdate && !IsFeedback && !IsExtensions && !IsGitHub;
 
     // ---------------- 开源协议：内嵌原文，单文件发布后依然可见 ----------------
 
@@ -648,27 +371,6 @@ public partial class SetupSubViewModel : ViewModelBase
     public string ServiceNoteText => OpenSourceLicenses.ServiceNote;
 
     // ---------------- 后台设置：状态与操作 ----------------
-
-    /// <summary>后台服务状态摘要（陶瓦核心 + 实时联机状态 + 调试桥），与联机页共享同一个 TaowaService 单例。</summary>
-    public string ServiceStatusText
-    {
-        get
-        {
-            var core = string.IsNullOrEmpty(_taowa.CorePath) ? "缺失（请确认安装包完整）" : "已内置就绪";
-            var taowa = _taowa.State switch
-            {
-                TaowaState.Connected => $"已连接（房间 {_taowa.RoomCode}）",
-                TaowaState.Connecting => "连接中",
-                TaowaState.Error => "异常",
-                TaowaState.NotConfigured => "未就绪",
-                _ => "待机"
-            };
-            var bridge = !Settings.EnableDebugBridge ? "已关闭"
-                : _debugBridge.IsRunning ? $"运行中（{_debugBridge.Url}）"
-                : "开关已开，但服务未运行（端口被占用或组件缺失，见运行日志）";
-            return $"陶瓦联机核心：{core}　｜　联机状态：{taowa}　｜　网络端口调试桥：{bridge}";
-        }
-    }
 
     /// <summary>网络端口调试桥本地地址（仅回环，pclmcp 默认端口）。</summary>
     public string DebugUrl => "http://127.0.0.1:7322";
@@ -808,6 +510,7 @@ public partial class SetupSubViewModel : ViewModelBase
         8 => "检查更新",
         6 => "反馈",
         22 => "扩展功能",
+        23 => "获取完整版",
         5 => "运行日志",
         _ => "设置"
     };
@@ -990,7 +693,6 @@ public partial class SetupSubViewModel : ViewModelBase
         _session.Changed -= OnSessionChanged;
         Settings.PropertyChanged -= _onSettingsChanged;
         _downloads.Changed -= OnDownloadsChanged;
-        _taowa.Changed -= OnTaowaChanged;
         _msLogin.StateChanged -= OnMsLoginStateChanged;
         IsActive = false;
     }

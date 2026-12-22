@@ -231,19 +231,7 @@
                                     Padding="2,0"
                                     Tag="2"
                                     Text="{DynamicResource LangTitleDownload}" />
-                                <pc:MyRadioButton
-                                    Click="OnNavClick"
-                                    IsChecked="{Binding IsNavBtn3Checked}"
-                                    Logo="{StaticResource BtnTitleSelect2}"
-                                    LogoScale="1.05"
-                                    ColorType="White"
-                                    Margin="5,0"
-                                    Name="BtnTitleSelect2"
-                                    IsVisible="False"
-                                    Padding="2,0"
-                                    Tag="3"
-                                    Text="{DynamicResource LangTitleLink}" />
-                                <pc:MyRadioButton
+                                                                <pc:MyRadioButton
                                     Click="OnNavClick"
                                     IsChecked="{Binding IsNavBtn4Checked}"
                                     Logo="{DynamicResource BtnTitleSelect3}"
@@ -254,19 +242,7 @@
                                     Padding="2,0"
                                     Tag="4"
                                     Text="{DynamicResource LangTitleSetup}" />
-                                <pc:MyRadioButton
-                                    Click="OnNavClick"
-                                    IsChecked="{Binding IsNavBtn5Checked}"
-                                    Logo="{StaticResource BtnTitleSelect4}"
-                                    LogoScale="0.93"
-                                    ColorType="White"
-                                    Margin="5,0"
-                                    Name="BtnTitleSelect4"
-                                    IsVisible="False"
-                                    Padding="2,0"
-                                    Tag="5"
-                                    Text="{DynamicResource LangTitleOther}" />
-                            </StackPanel>
+                                                            </StackPanel>
 
                         </Grid>
                     </Border>

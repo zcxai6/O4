@@ -449,7 +449,7 @@ public partial class MainWindow : Window
     private void MoveNavCapsule()
     {
         if (!IsAnimationEnabled) { NavCapsule.Opacity = 0; return; }
-        Control[] buttons = [BtnTitleSelect0, BtnTitleSelect1, BtnTitleSelect2, BtnTitleSelect3, BtnTitleSelect4];
+        Control[] buttons = [BtnTitleSelect0, BtnTitleSelect1, BtnTitleSelect3];
         Control? target = null;
         foreach (var b in buttons)
             if (b.IsVisible && b is MyRadioButton { IsChecked: true }) { target = b; break; }

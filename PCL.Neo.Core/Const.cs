@@ -47,7 +47,7 @@ public static class Const
 
     /// <summary>
     /// 全程序唯一的「配置根目录」（10b）：
-    /// · macOS 保持现状 ~ /Library/Application Support/PCL.Neo.dev（用户明确不改 Mac）；
+    /// · macOS 保持现状 ~ /Library/Application Support/PCL.o4-portable（用户明确不改 Mac）；
     /// · Windows / Linux 落到「启动器可执行文件同目录/PCL.o4」。
     /// 基准必须用 PathWithName（单文件发布下指向可执行文件本身），不能用 CurrentDirectory —
     /// 后者会被快捷方式或终端的启动位置带偏。

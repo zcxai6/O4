@@ -7,8 +7,6 @@ using PCL.Neo.Core.Models.Minecraft.Java;
 using PCL.Neo.ViewModels;
 using PCL.Neo.ViewModels.Download;
 using PCL.Neo.ViewModels.Home;
-using PCL.Neo.ViewModels.Online;
-using PCL.Neo.ViewModels.Other;
 using PCL.Neo.ViewModels.Setup;
 
 namespace PCL.Neo.Services;
@@ -34,10 +32,8 @@ public static class ServiceRegistry
     {
         s.AddTransient<MainWindowViewModel>();
         s.AddTransient<HomeViewModel>().AddTransient<HomeSubViewModel>();
-        s.AddTransient<OnlineViewModel>().AddTransient<OnlineSubViewModel>();
         s.AddTransient<DownloadViewModel>().AddTransient<DownloadSubViewModel>();
         s.AddTransient<SetupViewModel>().AddTransient<SetupSubViewModel>();
-        s.AddTransient<OtherViewModel>().AddTransient<OtherSubViewModel>();
 
         s.AddSingleton<INavigationService, NavigationService>();
         s.AddSingleton<PageService>();
@@ -48,7 +44,6 @@ public static class ServiceRegistry
     {
         s.AddSingleton<DownloadSession>();
         s.AddSingleton<SetupSession>();
-        s.AddSingleton<OtherSession>();
         s.AddSingleton<LauncherSettings>();
         s.AddSingleton<LogService>();
         s.AddSingleton<DownloadManager>();
@@ -72,7 +67,6 @@ public static class ServiceRegistry
         s.AddSingleton<IGameLauncherService, GameLauncherService>();
 
         // 联机 / 调试桥
-        s.AddSingleton<TaowaService>();
         s.AddSingleton<DebugBridgeService>();
     }
 }

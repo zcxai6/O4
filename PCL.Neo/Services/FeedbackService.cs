@@ -14,6 +14,8 @@ namespace PCL.Neo.Services;
 /// </summary>
 public static class FeedbackService
 {
+    private const string VersionText = "1.0.0";
+
     public static string IssuesUrl => "https://github.com/zcxai6/O4/issues/new";
 
     public static string NewIssueUrl =>
@@ -28,7 +30,7 @@ public static class FeedbackService
             : OperatingSystem.IsLinux() ? "Linux" : "其他";
         return "请描述遇到的问题、复现步骤，并贴上相关日志：\n\n" +
                "---\n" +
-               $"O4 版本：{UpdateCheckService.CurrentVersion}\n" +
+               $"O4 版本：{VersionText}\n" +
                $"系统：{os} {RuntimeInformation.OSDescription.Trim()}\n" +
                $"架构：{RuntimeInformation.OSArchitecture}\n" +
                $"运行时：.NET {Environment.Version}\n" +
@@ -71,7 +73,11 @@ public static class FeedbackService
         }
     }
 
-    public static bool OpenIssuePage() => UpdateCheckService.OpenUrl(NewIssueUrl);
+    public static bool OpenIssuePage()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(NewIssueUrl) { UseShellExecute = true }); return true; }
+        catch { return false; }
+    }
 
     public static bool OpenLogFile()
     {

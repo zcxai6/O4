@@ -278,11 +278,6 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
                       (string.IsNullOrWhiteSpace(_settings.JavaPath) ? "，Java 自动选择" : $"，Java {_settings.JavaPath}") +
                       (server is null ? "" : $"，启动后加入服务器 {server}:{serverPort}"));
 
-            // GPU 偏好（仅 Windows）：给显式指定的 java.exe 标记独显/集显。
-            // 自动选 java 时 C# 侧拿不到具体路径，交给 pclcli 自行处理，这里跳过。
-            if (_settings.GpuPreference != 0 && !string.IsNullOrWhiteSpace(_settings.JavaPath))
-                GpuPreferenceService.Apply(_settings.JavaPath, _settings.GpuPreference, msg => _log.Info(msg));
-
             // Root 是共享缓存层（versions / libraries / assets），GameDir 才是这个实例自己的 mods / saves。
             var launchRoot = string.IsNullOrWhiteSpace(SelectedInstance.Root)
                 ? _settings.GameDirectory

@@ -21,7 +21,7 @@ public sealed partial class LauncherSettings : ObservableObject
 {
     /// <summary>
     /// 配置目录（10b）：统一走 <see cref="Const.ConfigRoot"/> ——
-    /// macOS 仍是 ~/Library/Application Support/PCL.Neo.dev；
+    /// macOS 仍是 ~/Library/Application Support/PCL.o4-portable；
     /// Windows / Linux 是「启动器可执行文件旁边/PCL.o4」。
     /// </summary>
     public static string ConfigDirectory => Const.ConfigRoot;
