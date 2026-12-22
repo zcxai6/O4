@@ -16,11 +16,20 @@ public class MicrosoftAuthService : IMicrosoftAuthService
     {
         return Observable.Create<DeviceFlowState>(async observer =>
         {
+            // 没有 client_id 时给出明确错误，而不是让配置层解引用 null 抛裸 NRE
+            if (string.IsNullOrWhiteSpace(OAuthData.FormUrlReqData.ClientId))
+            {
+                observer.OnError(new InvalidOperationException(
+                    "尚未配置 Microsoft OAuth client_id：请在「设置 → 账号」填写你自己注册的 Azure 应用客户端 ID"));
+                return;
+            }
+
             // get device code
             var deviceCodeResult = await RequestDeviceCodeAsync().ConfigureAwait(false);
             if (deviceCodeResult.IsFailure)
             {
-                observer.OnError(deviceCodeResult.Error.Exception!);
+                observer.OnError(deviceCodeResult.Error.Exception
+                                 ?? new InvalidOperationException(deviceCodeResult.Error.Message));
                 return;
             }
 

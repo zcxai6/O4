@@ -230,6 +230,26 @@
                         </StackPanel>
                     </controls:MyCard>
 
+                    <controls:MyCard Title="Microsoft OAuth 客户端 ID">
+                        <StackPanel Margin="20,46,20,12" Spacing="8">
+                            <TextBlock
+                                FontSize="{DynamicResource FontSize11}"
+                                Foreground="{DynamicResource ColorBrushGray3}"
+                                Text="微软要求每个启动器使用自己注册的 Azure 应用客户端 ID。O4 不内置别人的 ID；未填写时登录会给出明确提示。"
+                                TextWrapping="Wrap" />
+                            <TextBox
+                                FontSize="{DynamicResource FontSize12}"
+                                Text="{Binding MsClientId, Mode=TwoWay}"
+                                Watermark="粘贴你的 Azure 应用客户端 ID" />
+                            <controls:MyButton
+                                Width="110"
+                                Height="30"
+                                HorizontalAlignment="Left"
+                                Command="{Binding SaveMsClientIdCommand}"
+                                Text="保存 ID" />
+                        </StackPanel>
+                    </controls:MyCard>
+
                     <controls:MyCard Title="正版账号（微软登录）">
                         <StackPanel Margin="20,46,20,12" Spacing="10">
                             <TextBlock

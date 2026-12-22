@@ -286,6 +286,55 @@ public sealed class GameBackend
         return ok;
     }
 
+    /// <summary>
+    /// 联网增量补全资源文件（assetIndex / objects / natives），不重新下载版本本体。
+    /// 对应 pclcli ensure 命令；已有且校验通过的文件会跳过。
+    /// </summary>
+    public async Task<bool> EnsureAssetsAsync(string versionId, string gameRoot, bool useMirror,
+        Action<string>? status = null, CancellationToken ct = default)
+    {
+        var args = $"ensure \"{versionId}\" --json --root \"{gameRoot}\"";
+        if (useMirror) args += $" --mirror {MirrorBmclapi}";
+        using var p = ChildProcessRegistry.Start(BuildStartInfo(args));
+
+        var stderrPump = Task.Run(async () =>
+        {
+            try
+            {
+                while (await p.StandardError.ReadLineAsync() is { } err)
+                    if (!string.IsNullOrWhiteSpace(err)) status?.Invoke(err.Trim());
+            }
+            catch { }
+        });
+
+        var ok = false;
+        try
+        {
+            while (await p.StandardOutput.ReadLineAsync(ct) is { } line)
+            {
+                var s = line.Trim();
+                if (!s.StartsWith('{')) continue;
+                try
+                {
+                    using var doc = JsonDocument.Parse(s);
+                    var ev = doc.RootElement.TryGetProperty("ev", out var e) ? e.GetString() : null;
+                    if (ev == "start") status?.Invoke("正在检查资源文件…");
+                    else if (ev == "done")
+                        ok = doc.RootElement.TryGetProperty("ok", out var okEl)
+                             && okEl.ValueKind == JsonValueKind.True;
+                }
+                catch (JsonException) { }
+            }
+            await p.WaitForExitAsync(ct);
+        }
+        catch (OperationCanceledException) { TryKill(p); throw; }
+        finally
+        {
+            try { await stderrPump; } catch { }
+        }
+        return ok;
+    }
+
     private static int SafeExitCode(Process p)
     {
         try

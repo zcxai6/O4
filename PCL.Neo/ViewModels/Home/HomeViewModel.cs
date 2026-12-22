@@ -251,12 +251,15 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
 
         if (!SelectedInstance.Ready)
         {
-            // 「文件不完整，去重新下载」这类需要用户做决定的提示走弹窗，不写在状态文字里
+            // 文件不完整 ≠ 文件全没了：给小白一个「联网补全」选项，避免被「重新下载」吓到
             var choice = await UserNotice.AskAsync("版本文件不完整",
-                $"{SelectedInstance.Id} 缺少必要文件，暂时无法启动。\n请到「下载」页重新安装这个版本。",
-                ["去下载", "关闭"], warn: true);
+                $"{SelectedInstance.Id} 还缺一些启动需要的文件（通常只是资源/依赖没下全）。\n" +
+                "可以选择联网补全已有版本，或到「下载」页重新安装。",
+                ["补全资源文件（需联网）", "去下载", "关闭"], warn: true);
             if (choice == "去下载")
                 await _navigationService.GoToAsync<PCL.Neo.ViewModels.Download.DownloadViewModel>();
+            else if (choice == "补全资源文件（需联网）")
+                await EnsureAssetsForSelectedAsync();
             return;
         }
 
@@ -346,6 +349,29 @@ public partial class HomeViewModel : ViewModelBase, IDisposable
             IsLaunching = false;
             OpenLaunchLogOnce();
         }
+    }
+
+    /// <summary>联网补全当前实例缺失的资源文件（不重下版本本体），完成后刷新实例就绪状态。</summary>
+    private async Task EnsureAssetsForSelectedAsync()
+    {
+        var inst = SelectedInstance;
+        if (inst is null) return;
+        var root = string.IsNullOrWhiteSpace(inst.Root) ? _settings.GameDirectory : inst.Root;
+        UserNotice.Info("开始联网补全资源文件，已完整的文件会自动跳过");
+        SendLaunchOverlay(LaunchOverlayKind.Loading, "正在补全资源文件…");
+        try
+        {
+            var ok = await _backend.EnsureAssetsAsync(inst.Id, root, _settings.UseMirror,
+                m => Dispatcher.UIThread.Post(() => SendLaunchOverlay(LaunchOverlayKind.Loading, m)));
+            if (ok)
+            {
+                UserNotice.Success("资源文件已补全，可以启动游戏了");
+                await RefreshInstancesAsync();
+            }
+            else UserNotice.Error("补全未完成，请检查网络后重试");
+        }
+        catch (Exception ex) { UserNotice.Error("补全失败：" + ex.Message); }
+        finally { SendLaunchOverlay(LaunchOverlayKind.Hidden); }
     }
 
     private static void SendLaunchOverlay(LaunchOverlayKind kind, string text = "") =>

@@ -166,6 +166,13 @@ public sealed class WindowDebugBridge : IDisposable
                     sb1.Append('}');
                     return sb1.ToString();
                 }
+                case "/login":
+                {
+                    var log = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<LogService>();
+                    CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<MicrosoftLoginService>()
+                        ?.StartLogin(msg => log?.Info(msg));
+                    return "{\"ok\":true,\"login\":\"started\"}";
+                }
                 case "/ext":
                 {
                     if (method == "POST")

@@ -8,6 +8,7 @@ using Avalonia.Input.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PCL.Neo.Core.Service.Accounts;
+using PCL.Neo.Core.Service.Accounts.OAuthService;
 using PCL.Neo.Core.Service.Accounts.Storage;
 using PCL.Neo.Services;
 
@@ -79,6 +80,18 @@ public partial class SetupSubViewModel : ViewModelBase
         OnPropertyChanged(nameof(MsIsLogging));
         OnPropertyChanged(nameof(MsHasUserCode));
         OnPropertyChanged(nameof(MsHasStatus));
+    }
+
+    [ObservableProperty] private string _msClientId = "";
+
+    [RelayCommand]
+    private void SaveMsClientId()
+    {
+        if (string.IsNullOrWhiteSpace(MsClientId))
+        { UserNotice.Warn("请先填写 Microsoft OAuth client_id"); return; }
+        OAuthData.FormUrlReqData.SetClientId(MsClientId);
+        UserNotice.Success("Microsoft client_id 已保存");
+        Ext("已保存 Microsoft OAuth client_id");
     }
 
     [RelayCommand]

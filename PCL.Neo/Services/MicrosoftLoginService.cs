@@ -80,7 +80,8 @@ public sealed class MicrosoftLoginService : IDisposable
                 state => OnUi(() => HandleState(state, logger)),
                 ex => OnUi(() =>
                 {
-                    // 失败原因走红色通知，不再写进「登录状态」卡片
+                    // 通知只给用户看短句，完整堆栈写日志（NRE 的根因必须留证据）
+                    logger?.Invoke("微软登录失败完整堆栈：" + ex);
                     Fail($"微软登录失败：{ex.Message}", logger);
                 }),
                 () => OnUi(() =>

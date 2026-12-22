@@ -65,8 +65,22 @@ public static class OAuthData
     {
         private static OAuth2Configurations? _configurations;
 
-        private static OAuth2Configurations Configurations =>
-            _configurations ??= ConfigurationManager.Instance.GetConfiguration<OAuth2Configurations>();
+        /// <summary>
+        /// 配置缺失时给一个默认实例，不再返回 null —— 否则 ClientId 解引用直接 NRE。
+        /// 微软要求每个启动器使用自己注册的 Azure 应用 client_id，O4 不内置别人的 ID。
+        /// </summary>
+        private static OAuth2Configurations Configurations => _configurations ??=
+            ConfigurationManager.Instance.GetConfiguration<OAuth2Configurations>() ?? new OAuth2Configurations();
+
+        /// <summary>保存用户填写的 Microsoft OAuth client_id，并让后续请求立即生效。</summary>
+        public static string ClientId => Configurations.ClientId;
+
+        public static void SetClientId(string clientId)
+        {
+            var config = Configurations with { ClientId = clientId.Trim() };
+            _configurations = config;
+            _ = ConfigurationManager.Instance.UpdateConfiguration(config, null);
+        }
 
         /// <summary>
         /// 获取授权码的地址
