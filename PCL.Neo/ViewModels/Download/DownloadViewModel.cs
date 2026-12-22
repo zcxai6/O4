@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PCL.Neo.Services;
+using PCL.Neo.ViewModels;
 
 namespace PCL.Neo.ViewModels.Download;
 
@@ -58,20 +59,7 @@ public partial class DownloadViewModel : ViewModelBase
     /// 可点项高 36，蓝条高 24 且垂直居中，所以偏移 = 12 + 累加高度 + 6。
     /// XAML 里对 TranslateTransform.Y 加过渡，切换时蓝条平滑滑下来而非闪现。
     /// </summary>
-    public double IndicatorY
-    {
-        get
-        {
-            const double top = 12;
-            double y = top;
-            foreach (var item in Items)
-            {
-                if (item.IsSelected) return y + 6;
-                y += item.IsHeader ? 30 : 36;
-            }
-            return top + 6;
-        }
-    }
+    public double IndicatorY => NavIndicatorHelper.Compute(Items, x => x.IsHeader, x => x.IsSelected);
 
     /// <summary>点击分类：切换选中态并通知右侧面板。</summary>
     public void Select(DownloadCategory category)

@@ -86,34 +86,39 @@
                 Background="{DynamicResource ColorBrushHalfWhite}"
                 ClipToBounds="True"
                 CornerRadius="6">
-                <ListBox ItemsSource="{Binding Filtered}" SelectedItem="{Binding SelectedVersion}" Padding="0,4">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="svc:ManifestVersion">
-                            <Grid Height="34" ColumnDefinitions="2,*,Auto">
-                                <Border
-                                    Width="2"
-                                    Margin="0,6"
-                                    Background="{DynamicResource ColorBrush3}"
-                                    CornerRadius="1"
-                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Margin="16,0,0,0"
-                                    VerticalAlignment="Center"
-                                    FontSize="{DynamicResource FontSize13}"
-                                    Text="{Binding Id}" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    Margin="0,0,12,0"
-                                    VerticalAlignment="Center"
-                                    FontSize="{DynamicResource FontSize11}"
-                                    Foreground="{DynamicResource ColorBrushGray3}"
-                                    IsVisible="{Binding !IsRelease}"
-                                    Text="快照" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <Grid>
+                    <ListBox Name="VersionListBox" ItemsSource="{Binding Filtered}" SelectedItem="{Binding SelectedVersion}" Padding="0,4">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="svc:ManifestVersion">
+                                <Grid Height="34" ColumnDefinitions="2,*,Auto">
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Margin="16,0,0,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="{DynamicResource FontSize13}"
+                                        Text="{Binding Id}" />
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        Margin="0,0,12,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="{DynamicResource FontSize11}"
+                                        Foreground="{DynamicResource ColorBrushGray3}"
+                                        IsVisible="{Binding !IsRelease}"
+                                        Text="快照" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border
+                        Name="VersionSlider"
+                        Width="2"
+                        Height="24"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Background="{DynamicResource ColorBrush3}"
+                        CornerRadius="1"
+                        IsHitTestVisible="False" />
+                </Grid>
             </Border>
 
             <!--  步骤二：选加载器  -->
@@ -288,6 +293,7 @@
                 ClipToBounds="True"
                 CornerRadius="6">
                 <Grid>
+                <Grid>
                 <ListBox Name="ResourcesListBox" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" Padding="0,4">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:ModProjectCard">
@@ -310,12 +316,6 @@
                                     BorderThickness="1"
                                     CornerRadius="6"
                                     IsHitTestVisible="False"
-                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
-                                <Border
-                                    Width="2"
-                                    Margin="0,8"
-                                    Background="{DynamicResource ColorBrush3}"
-                                    CornerRadius="1"
                                     IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
                                 <!--  图标：拉不到时保持占位色块，不白屏  -->
                                 <Border
@@ -387,6 +387,16 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                    <Border
+                        Name="ResourceSlider"
+                        Width="2"
+                        Height="24"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Background="{DynamicResource ColorBrush3}"
+                        CornerRadius="1"
+                        IsHitTestVisible="False" />
+                </Grid>
                     <controls:MyLoading
                         Height="120"
                         IsVisible="{Binding ShowResourceLoading}"
@@ -440,16 +450,11 @@
                 Background="{DynamicResource ColorBrushHalfWhite}"
                 ClipToBounds="True"
                 CornerRadius="6">
-                <ListBox ItemsSource="{Binding InstalledVersions}" Padding="0,4">
+                <Grid>
+                <ListBox Name="InstalledListBox" ItemsSource="{Binding InstalledVersions}" Padding="0,4">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:InstalledVersionItem">
                             <Grid Height="42" ColumnDefinitions="2,*,Auto">
-                                <Border
-                                    Width="2"
-                                    Margin="0,8"
-                                    Background="{DynamicResource ColorBrush3}"
-                                    CornerRadius="1"
-                                    IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
                                 <StackPanel
                                     Grid.Column="1"
                                     Margin="10,0,8,0"
@@ -560,6 +565,16 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                    <Border
+                        Name="InstalledSlider"
+                        Width="2"
+                        Height="24"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Background="{DynamicResource ColorBrush3}"
+                        CornerRadius="1"
+                        IsHitTestVisible="False" />
+                </Grid>
             </Border>
 
             <TextBlock

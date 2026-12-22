@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using PCL.Neo.Services;
+using PCL.Neo.ViewModels;
 
 namespace PCL.Neo.ViewModels.Other;
 
@@ -32,6 +33,9 @@ public partial class OtherViewModel : ViewModelBase
         _session.Category = 1;
     }
 
+    /// <summary>共享滑动蓝条的 Y 位置。</summary>
+    public double IndicatorY => NavIndicatorHelper.Compute(Items, x => x.IsHeader, x => x.IsSelected);
+
     /// <summary>点击分类：切换选中态并通知右侧面板。</summary>
     public void Select(SideNavItem item)
     {
@@ -40,5 +44,6 @@ public partial class OtherViewModel : ViewModelBase
         foreach (var i in Items) i.IsSelected = false;
         item.IsSelected = true;
         _session.Category = item.Id;
+        OnPropertyChanged(nameof(IndicatorY));
     }
 }

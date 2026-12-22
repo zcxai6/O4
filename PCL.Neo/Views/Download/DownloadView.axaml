@@ -86,6 +86,7 @@
                 <Border
                     Width="2"
                     Height="24"
+                    HorizontalAlignment="Left"
                     Margin="0,0,0,0"
                     VerticalAlignment="Top"
                     Background="{DynamicResource ColorBrush3}"

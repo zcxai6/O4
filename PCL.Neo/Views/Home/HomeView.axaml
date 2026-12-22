@@ -126,37 +126,43 @@
             ZIndex="20">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <ListBox
-                        Classes="instances"
-                        ItemsSource="{Binding Instances}"
-                        SelectedItem="{Binding SelectedInstance}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:InstanceItem">
-                                <Grid Height="40" ColumnDefinitions="2,*,Auto">
-                                    <Border
-                                        Width="2"
-                                        Margin="0,8"
-                                        Background="{DynamicResource ColorBrush3}"
-                                        CornerRadius="1"
-                                        IsVisible="{Binding $parent[ListBoxItem].IsSelected}" />
-                                    <StackPanel
-                                        Grid.Column="1"
-                                        Margin="10,0,0,0"
-                                        VerticalAlignment="Center">
-                                        <TextBlock
-                                            FontSize="{DynamicResource FontSize13}"
-                                            Foreground="{DynamicResource ColorBrush1}"
-                                            Text="{Binding Id}"
-                                            TextTrimming="CharacterEllipsis" />
-                                        <TextBlock
-                                            FontSize="{DynamicResource FontSize11}"
-                                            Foreground="{DynamicResource ColorBrushGray3}"
-                                            Text="{Binding SubText}" />
-                                    </StackPanel>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <Grid>
+                        <ListBox
+                            Name="InstanceListBox"
+                            Classes="instances"
+                            ItemsSource="{Binding Instances}"
+                            SelectedItem="{Binding SelectedInstance}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:InstanceItem">
+                                    <Grid Height="40" ColumnDefinitions="2,*,Auto">
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Margin="10,0,0,0"
+                                            VerticalAlignment="Center">
+                                            <TextBlock
+                                                FontSize="{DynamicResource FontSize13}"
+                                                Foreground="{DynamicResource ColorBrush1}"
+                                                Text="{Binding Id}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBlock
+                                                FontSize="{DynamicResource FontSize11}"
+                                                Foreground="{DynamicResource ColorBrushGray3}"
+                                                Text="{Binding SubText}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border
+                            Name="InstanceSlider"
+                            Width="2"
+                            Height="24"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource ColorBrush3}"
+                            CornerRadius="1"
+                            IsHitTestVisible="False" />
+                    </Grid>
 
                     <TextBlock
                         Margin="12,6,12,10"

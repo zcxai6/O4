@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using PCL.Neo.ViewModels.Download;
+using PCL.Neo.Views;
 
 namespace PCL.Neo.Views.Download;
 
@@ -13,6 +14,12 @@ public partial class DownloadSubView : UserControl
     public DownloadSubView()
     {
         InitializeComponent();
+
+        // 共享滑动蓝条：版本列表 / 模组资源列表 / 版本管理列表
+        _ = new ListBoxSliderHelper(VersionListBox, VersionSlider);
+        _ = new ListBoxSliderHelper(ResourcesListBox, ResourceSlider);
+        _ = new ListBoxSliderHelper(InstalledListBox, InstalledSlider);
+
         Loaded += (_, _) => Dispatcher.UIThread.Post(AttachAutoLoad, DispatcherPriority.Loaded);
     }
 
