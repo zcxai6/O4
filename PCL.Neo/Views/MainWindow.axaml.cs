@@ -452,7 +452,7 @@ public partial class MainWindow : Window
         Control[] buttons = [BtnTitleSelect0, BtnTitleSelect1, BtnTitleSelect2, BtnTitleSelect3, BtnTitleSelect4];
         Control? target = null;
         foreach (var b in buttons)
-            if (b is MyRadioButton { IsChecked: true }) { target = b; break; }
+            if (b.IsVisible && b is MyRadioButton { IsChecked: true }) { target = b; break; }
         if (target is null) { NavCapsule.Opacity = 0; return; }
 
         var p = target.TranslatePoint(new Point(0, 0), PanTitleSelect);

@@ -239,6 +239,7 @@
                                     ColorType="White"
                                     Margin="5,0"
                                     Name="BtnTitleSelect2"
+                                    IsVisible="False"
                                     Padding="2,0"
                                     Tag="3"
                                     Text="{DynamicResource LangTitleLink}" />
@@ -261,6 +262,7 @@
                                     ColorType="White"
                                     Margin="5,0"
                                     Name="BtnTitleSelect4"
+                                    IsVisible="False"
                                     Padding="2,0"
                                     Tag="5"
                                     Text="{DynamicResource LangTitleOther}" />

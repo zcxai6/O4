@@ -13,26 +13,12 @@ public partial class SetupViewModel : ViewModelBase
 {
     private readonly SetupSession _session;
 
+    /// <summary>便携版只保留启动必需的设置：启动选项 / 账号 / Java 与内存。</summary>
     public ObservableCollection<SideNavItem> Items { get; } =
     [
-        new() { Id = int.MinValue, Title = "游戏", IsHeader = true },
         new() { Id = 0, Title = "启动选项", Icon = PclIcons.Rocket, IsSelected = true },
         new() { Id = 21, Title = "账号", Icon = PclIcons.Bubbles },
-        new() { Id = 9, Title = "Java 与内存", Icon = PclIcons.Coffee },
-
-        new() { Id = int.MinValue, Title = "启动器", IsHeader = true },
-        new() { Id = 1, Title = "界面", Icon = PclIcons.Palette },
-        new() { Id = 11, Title = "语言", Icon = PclIcons.Globe },
-        new() { Id = 12, Title = "后台设置", Icon = PclIcons.Gear },
-        new() { Id = 13, Title = "下载设置", Icon = PclIcons.Download },
-        new() { Id = 22, Title = "扩展功能", Icon = PclIcons.Cube },
-
-        new() { Id = int.MinValue, Title = "关于", IsHeader = true },
-        new() { Id = 4, Title = "关于与鸣谢", Icon = PclIcons.Info },
-        new() { Id = 14, Title = "开源协议", Icon = PclIcons.FileText },
-        new() { Id = 8, Title = "检查更新", Icon = PclIcons.Refresh },
-        new() { Id = 6, Title = "反馈", Icon = PclIcons.MessageCircle },
-        new() { Id = 5, Title = "运行日志", Icon = PclIcons.Scroll }
+        new() { Id = 9, Title = "Java 与内存", Icon = PclIcons.Coffee }
     ];
 
     public SetupViewModel(SetupSession session)

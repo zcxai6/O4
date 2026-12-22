@@ -40,10 +40,10 @@ public static class Const
     /// 不共用 settings.json / accounts.json（macOS 上 ApplicationData
     /// 就是 ~/Library/Application Support）。
     /// </summary>
-    public const string AppFolderName = "PCL.Neo.dev";
+    public const string AppFolderName = "PCL.o4-portable";
 
     /// <summary>Windows / Linux 的便携配置文件夹名，生成在启动器旁边。</summary>
-    public const string PortableFolderName = "PCL.o4";
+    public const string PortableFolderName = "PCL.o4-portable";
 
     /// <summary>
     /// 全程序唯一的「配置根目录」（10b）：
